@@ -1,0 +1,60 @@
+version: "3.8"
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - aiclone-net
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aiclone
+      POSTGRES_USER: aiclone
+      POSTGRES_PASSWORD: aiclone123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiclone -d aiclone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - aiclone-net
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - aiclone-net
+
+  frontend:
+    build:
+      context: ../frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - app
+    restart: unless-stopped
+    networks:
+      - aiclone-net
+
+volumes:
+  postgres_data:
+
+networks:
+  aiclone-net:
+    driver: bridge

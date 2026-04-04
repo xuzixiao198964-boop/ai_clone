@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI数字投影 · 对话工作台</title>
+  <style>
+    :root {
+      --sidebar-bg: #0f172a;
+      --main-bg: #f8fafc;
+      --user-bubble: #6366f1;
+      --ai-bubble: #ffffff;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-subtle: rgba(148, 163, 184, 0.35);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 40px rgba(15, 23, 42, 0.12);
+      --sidebar-w: 280px;
+      --panel-w: 320px;
+      --topbar-h: 60px;
+      --input-h: 80px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      background: var(--main-bg);
+    }
+
+    /* ——— Sidebar ——— */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--sidebar-bg);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-shadow: 4px 0 24px rgba(15, 23, 42, 0.15);
+      z-index: 20;
+    }
+
+    .sidebar-header {
+      padding: 20px 16px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 16px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .user-meta { flex: 1; min-width: 0; }
+    .user-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+      flex-shrink: 0;
+    }
+
+    .btn-new-chat {
+      margin-top: 16px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(99, 102, 241, 0.55);
+      background: transparent;
+      color: #c7d2fe;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .btn-new-chat:hover {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: #818cf8;
+    }
+    .btn-new-chat:active { transform: scale(0.98); }
+
+    .conv-list-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      min-height: 0;
+    }
+    .conv-list-wrap::-webkit-scrollbar { width: 6px; }
+    .conv-list-wrap::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 3px;
+    }
+
+    .conv-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: background 0.2s, transform 0.15s;
+      border: 1px solid transparent;
+    }
+    .conv-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .conv-item.active {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+    .conv-icon { font-size: 18px; line-height: 1.2; flex-shrink: 0; }
+    .conv-body { flex: 1; min-width: 0; }
+    .conv-title { font-size: 13px; font-weight: 500; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv-time { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+
+    .sidebar-footer {
+      padding: 14px 12px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .footer-icons {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .icon-tool {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .icon-tool:hover {
+      background: rgba(99, 102, 241, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .icon-tool:active { transform: scale(0.96); }
+    .icon-tool .emoji { font-size: 20px; line-height: 1; }
+    .icon-tool .hint {
+      font-size: 10px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.25;
+      max-width: 64px;
+    }
+
+    /* ——— Main column ——— */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      background: var(--main-bg);
+    }
+
+    .topbar {
+      height: var(--topbar-h);
+      min-height: var(--topbar-h);
+      padding: 0 20px 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #fff;
+      border-bottom: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      z-index: 5;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .conv-title-main { font-size: 16px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge-scene {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.12));
+      color: var(--accent);
+      font-weight: 600;
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      flex-shrink: 0;
+    }
+
+    .scene-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .scene-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .scene-pill:hover { border-color: #c4b5fd; color: var(--text-primary); }
+    .scene-pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .link-back {
+      font-size: 13px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+    .link-back:hover { opacity: 0.8; text-decoration: underline; }
+
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 28px 16px;
+      min-height: 0;
+      scroll-behavior: smooth;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 8px; }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+    }
+
+    .msg {
+      max-width: 720px;
+      margin-bottom: 20px;
+      animation: msgIn 0.45s ease forwards;
+      opacity: 0;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg:nth-child(1) { animation-delay: 0.02s; }
+    .msg:nth-child(2) { animation-delay: 0.08s; }
+    .msg:nth-child(3) { animation-delay: 0.14s; }
+    .msg:nth-child(4) { animation-delay: 0.2s; }
+    .msg:nth-child(5) { animation-delay: 0.26s; }
+    .msg:nth-child(6) { animation-delay: 0.32s; }
+    .msg:nth-child(7) { animation-delay: 0.38s; }
+
+    .msg-row { display: flex; }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.ai { justify-content: flex-start; }
+
+    .bubble {
+      max-width: 85%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: var(--shadow-md);
+    }
+    .bubble.user {
+      background: var(--user-bubble);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+    }
+    .bubble.ai {
+      background: var(--ai-bubble);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-bottom-left-radius: 6px;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      padding: 0 4px;
+    }
+    .msg-row.user .msg-meta { text-align: right; }
+
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-left: 4px;
+    }
+    .msg-action-btn {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: #f8fafc;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .msg-action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #fff;
+    }
+
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding-left: 4px;
+    }
+    .fb-btn {
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(148, 163, 184, 0.15);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .fb-btn:hover { background: rgba(99, 102, 241, 0.12); border-color: rgba(99, 102, 241, 0.25); }
+    .fb-btn.done { background: rgba(34, 197, 94, 0.15); color: #15803d; }
+
+    .input-dock {
+      height: var(--input-h);
+      min-height: var(--input-h);
+      padding: 10px 24px 12px;
+      background: #fff;
+      border-top: 1px solid var(--border-subtle);
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+    }
+    .input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      min-height: 44px;
+    }
+    .btn-attach {
+      width: 44px;
+      min-width: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: #f8fafc;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn-attach:hover { border-color: var(--accent); background: #fff; }
+
+    .input-field {
+      flex: 1;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+      line-height: 1.45;
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    .input-field::placeholder { color: #94a3b8; }
+
+    .btn-send {
+      padding: 0 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn-send:hover { box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45); }
+    .btn-send:active { transform: scale(0.97); }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      padding-left: 56px;
+    }
+    .input-hint strong { color: var(--accent); font-weight: 600; }
+
+    /* ——— Right panel ——— */
+    .panel-toggle {
+      position: absolute;
+      left: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 48px;
+      border: 1px solid var(--border-subtle);
+      border-right: none;
+      border-radius: 8px 0 0 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 10px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: background 0.2s;
+    }
+    .panel-toggle:hover { background: #f1f5f9; color: var(--accent); }
+
+    .right-panel {
+      width: var(--panel-w);
+      min-width: var(--panel-w);
+      background: #fff;
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+      transition: width 0.3s ease, min-width 0.3s ease, opacity 0.25s ease;
+      box-shadow: -4px 0 24px rgba(15, 23, 42, 0.04);
+    }
+    .right-panel.collapsed {
+      width: 0;
+      min-width: 0;
+      border: none;
+      overflow: hidden;
+      opacity: 0;
+    }
+    .right-panel.collapsed .panel-inner { opacity: 0; pointer-events: none; }
+
+    .panel-inner {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: var(--panel-w);
+      overflow: hidden;
+      transition: opacity 0.2s;
+    }
+
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+    .panel-tab {
+      flex: 1;
+      padding: 14px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .panel-tab:hover { color: var(--text-primary); }
+    .panel-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      min-height: 0;
+    }
+    .panel-pane { display: none; animation: fadePane 0.3s ease; }
+    .panel-pane.active { display: block; }
+    @keyframes fadePane {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* CSS Radar (pentagon) */
+    .radar-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 220px;
+      margin: 0 auto 20px;
+      aspect-ratio: 1;
+    }
+    .radar-grid {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .radar-ring {
+      position: absolute;
+      width: var(--s);
+      height: var(--s);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .radar-ring.r1 { --s: 100%; }
+    .radar-ring.r2 { --s: 75%; }
+    .radar-ring.r3 { --s: 50%; }
+
+    .radar-fill {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(139, 92, 246, 0.45));
+      clip-path: polygon(
+        50% 16%,
+        85.5% 38.5%,
+        70.8% 78.6%,
+        29.2% 75.8%,
+        14.2% 38.4%
+      );
+      transition: clip-path 0.5s ease;
+    }
+
+    .radar-labels {
+      position: absolute;
+      inset: 0;
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .rl {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      max-width: 56px;
+      line-height: 1.2;
+    }
+    .rl-0 { left: 50%; top: 2%; }
+    .rl-1 { left: 96%; top: 32%; }
+    .rl-2 { left: 78%; top: 92%; }
+    .rl-3 { left: 22%; top: 92%; }
+    .rl-4 { left: 4%; top: 32%; }
+
+    .tag-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tag-pill {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .scene-config-block {
+      padding: 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #f8fafc, #fff);
+      border: 1px solid var(--border-subtle);
+    }
+    .scene-config-block h4 {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .cfg-row {
+      font-size: 12px;
+      color: var(--text-primary);
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+    }
+    .cfg-row:last-child { border-bottom: none; }
+
+    /* Data overview */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .stat-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+    .storage-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin: 8px 0 16px;
+    }
+    .storage-fill {
+      height: 100%;
+      width: 23%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .info-line {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      line-height: 1.5;
+    }
+
+    /* Quick commands */
+    .qc-list { display: flex; flex-direction: column; gap: 8px; }
+    .qc-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-primary);
+      transition: all 0.2s;
+    }
+    .qc-item:hover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.04);
+      padding-left: 18px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s;
+      padding: 24px;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      width: min(900px, 100%);
+      max-height: min(86vh, 720px);
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: scale(0.94) translateY(12px);
+      transition: transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
+    }
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+    .modal-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: #f1f5f9;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: background 0.2s, color 0.2s;
+    }
+    .modal-close:hover { background: #e2e8f0; color: var(--text-primary); }
+
+    .modal-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .modal-tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .modal-tab:hover { color: var(--text-primary); }
+    .modal-tab.active {
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent);
+      border-color: rgba(99, 102, 241, 0.25);
+    }
+
+    .modal-body {
+      padding: 16px 22px 22px;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .modal-pane { display: none; }
+    .modal-pane.active { display: block; animation: fadePane 0.25s ease; }
+
+    .upload-bar {
+      margin-bottom: 16px;
+    }
+    .btn-upload {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+    .btn-upload:hover { opacity: 0.95; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th, .data-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .data-table th {
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .data-table tr:hover td { background: #fafafa; }
+    .table-actions { display: flex; gap: 8px; }
+    .link-action {
+      color: var(--accent);
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .link-action:hover { text-decoration: underline; }
+
+    /* Personality modal */
+    .dim-block {
+      margin-bottom: 20px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: #fafafa;
+    }
+    .dim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dim-name { font-size: 13px; font-weight: 600; }
+    .dim-val-label { font-size: 12px; color: var(--accent); font-weight: 600; }
+
+    input[type="range"].slider {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      outline: none;
+    }
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .scene-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .scene-card {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      font-weight: 600;
+    }
+    .scene-card:hover { border-color: var(--accent); }
+    .scene-card.pick { border-color: var(--accent); background: rgba(99, 102, 241, 0.06); }
+
+    .btn-save {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .simple-modal .modal { max-width: 420px; }
+    .simple-modal .modal-body { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* ——— Onboarding Overlay ——— */
+    #onboarding-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.6s ease;
+    }
+    #onboarding-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ob-progress { height: 4px; background: #e2e8f0; flex-shrink: 0; }
+    .ob-progress-fill {
+      height: 100%; border-radius: 0 2px 2px 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.4s ease;
+    }
+
+    .ob-body {
+      flex: 1; overflow-y: auto; display: flex;
+      justify-content: center; padding: 48px 24px;
+    }
+    .ob-content { width: 100%; max-width: 700px; }
+
+    .ob-step { display: none; animation: obFadeIn 0.4s ease; }
+    .ob-step.active { display: block; }
+    @keyframes obFadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .ob-welcome-icon {
+      width: 120px; height: 120px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 56px; margin: 0 auto 32px;
+      box-shadow: 0 12px 40px rgba(99,102,241,0.3);
+    }
+    .ob-title {
+      font-size: 28px; font-weight: 700; text-align: center;
+      color: var(--text-primary); margin-bottom: 12px;
+    }
+    .ob-subtitle {
+      font-size: 16px; color: var(--text-secondary);
+      text-align: center; margin-bottom: 40px; line-height: 1.6;
+    }
+
+    .ob-flow-preview {
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px; margin-bottom: 32px; flex-wrap: wrap;
+    }
+    .ob-flow-step { display: flex; align-items: center; gap: 6px; }
+    .ob-flow-dot {
+      width: 30px; height: 30px; border-radius: 50%; background: #f1f5f9;
+      border: 2px solid var(--border-subtle); display: flex; align-items: center;
+      justify-content: center; font-size: 11px; font-weight: 600; color: var(--text-secondary);
+    }
+    .ob-flow-label { font-size: 11px; color: var(--text-secondary); }
+    .ob-flow-arrow { color: #cbd5e1; font-size: 12px; }
+
+    .ob-trust { text-align: center; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+    .ob-time  { text-align: center; font-size: 13px; color: var(--text-secondary); margin-bottom: 32px; }
+
+    .ob-btn-primary {
+      display: block; margin: 0 auto; padding: 14px 40px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
+      box-shadow: 0 6px 20px rgba(99,102,241,0.4);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .ob-btn-primary:hover  { box-shadow: 0 8px 28px rgba(99,102,241,0.5); }
+    .ob-btn-primary:active { transform: scale(0.97); }
+    .ob-btn-primary.large  { padding: 16px 48px; font-size: 18px; border-radius: 14px; }
+
+    .ob-question-counter {
+      font-size: 14px; color: var(--text-secondary);
+      text-align: center; margin-bottom: 32px;
+    }
+    .ob-question-text {
+      font-size: 18px; font-weight: 600; color: var(--text-primary);
+      text-align: center; margin-bottom: 28px; line-height: 1.5;
+    }
+
+    .ob-options {
+      display: flex; flex-direction: column; gap: 12px;
+      max-width: 500px; margin: 0 auto 32px;
+    }
+    .ob-option {
+      display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+      border: 1px solid var(--border-subtle); border-radius: 12px; cursor: pointer;
+      transition: all 0.2s; font-size: 14px; color: var(--text-primary); background: #fff;
+    }
+    .ob-option:hover    { border-color: var(--accent); background: rgba(99,102,241,0.04); }
+    .ob-option.selected { border-color: var(--accent); background: rgba(99,102,241,0.08); }
+
+    .ob-radio {
+      width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s;
+    }
+    .ob-option.selected .ob-radio { border-color: var(--accent); }
+    .ob-option.selected .ob-radio::after {
+      content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+    }
+
+    .ob-checkbox {
+      width: 20px; height: 20px; border-radius: 6px; border: 2px solid #cbd5e1;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; font-size: 12px; color: #fff;
+    }
+    .ob-option.selected .ob-checkbox { border-color: var(--accent); background: var(--accent); }
+    .ob-option.selected .ob-checkbox::after { content: '✓'; }
+
+    .ob-slider-wrap { max-width: 500px; margin: 0 auto 32px; padding: 0 10px; }
+    .ob-slider-labels {
+      display: flex; justify-content: space-between;
+      font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;
+    }
+    .ob-slider-input {
+      width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+      border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); outline: none;
+    }
+    .ob-slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; border: 3px solid var(--accent); cursor: pointer;
+      box-shadow: 0 2px 8px rgba(99,102,241,0.35);
+    }
+
+    .ob-quiz-q        { display: none; }
+    .ob-quiz-q.active { display: block; }
+
+    .ob-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 500px; margin: 0 auto;
+    }
+    .ob-btn-secondary {
+      padding: 10px 24px; border: 1px solid var(--border-subtle); border-radius: 10px;
+      background: #fff; color: var(--text-secondary); font-size: 14px; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .ob-btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .ob-btn-next {
+      padding: 10px 24px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+      font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+      box-shadow: 0 4px 14px rgba(99,102,241,0.35); transition: transform 0.15s;
+    }
+    .ob-btn-next:active { transform: scale(0.97); }
+
+    .ob-mini-progress { font-size: 13px; color: var(--text-secondary); text-align: center; margin-top: 24px; }
+    .ob-mini-bar {
+      height: 4px; background: #e2e8f0; border-radius: 2px;
+      margin-top: 8px; max-width: 200px; margin-left: auto; margin-right: auto;
+    }
+    .ob-mini-fill {
+      height: 100%; border-radius: 2px; transition: width 0.3s ease;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .ob-chat-area { max-width: 600px; margin: 0 auto 24px; }
+    .ob-chat-bubble { display: flex; gap: 12px; margin-bottom: 20px; }
+    .ob-chat-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .ob-chat-msg {
+      background: #f1f5f9; padding: 14px 18px; border-radius: 16px;
+      border-top-left-radius: 4px; font-size: 15px; line-height: 1.6;
+      color: var(--text-primary); max-width: 85%;
+    }
+    .ob-textarea {
+      width: 100%; min-height: 100px; border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 14px 16px; font-size: 14px;
+      font-family: inherit; resize: vertical; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s; margin-bottom: 8px; line-height: 1.6;
+    }
+    .ob-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+    .ob-voice-hint { font-size: 12px; color: var(--text-secondary); margin-bottom: 24px; }
+
+    .ob-pending-questions { margin-top: 20px; }
+    .ob-pending-q {
+      padding: 12px 16px; border-radius: 10px; background: #f8fafc;
+      border: 1px solid var(--border-subtle); margin-bottom: 8px;
+      font-size: 13px; color: #94a3b8; display: flex; align-items: center; gap: 8px;
+    }
+    .ob-pending-num {
+      width: 24px; height: 24px; border-radius: 50%; background: #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: #94a3b8; flex-shrink: 0;
+    }
+
+    .ob-upload-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; margin-bottom: 24px;
+    }
+    .ob-upload-card {
+      border: 1px solid var(--border-subtle); border-radius: 14px;
+      padding: 20px; background: #fff; transition: border-color 0.2s;
+    }
+    .ob-upload-card:hover { border-color: var(--accent); }
+    .ob-upload-icon    { font-size: 28px; margin-bottom: 8px; }
+    .ob-upload-type    { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .ob-upload-formats { font-size: 11px; color: var(--text-secondary); margin-bottom: 12px; }
+    .ob-upload-area {
+      border: 2px dashed #cbd5e1; border-radius: 10px; padding: 20px;
+      text-align: center; font-size: 12px; color: var(--text-secondary);
+      cursor: pointer; transition: all 0.2s; margin-bottom: 8px;
+    }
+    .ob-upload-area:hover { border-color: var(--accent); background: rgba(99,102,241,0.03); }
+    .ob-upload-recommend { font-size: 11px; color: #94a3b8; }
+    .ob-upload-status    { font-size: 11px; color: var(--accent); margin-top: 8px; }
+
+    .ob-import-footer {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 16px;
+    }
+    .ob-skip-link {
+      font-size: 13px; color: var(--text-secondary); cursor: pointer; border: none;
+      background: none; font-family: inherit; text-decoration: underline; transition: color 0.2s;
+    }
+    .ob-skip-link:hover { color: var(--accent); }
+    .ob-import-note { font-size: 13px; color: var(--text-secondary); text-align: center; }
+
+    .ob-analysis-center {
+      display: flex; flex-direction: column; align-items: center; padding: 20px 0;
+    }
+    .ob-spinner-ring {
+      width: 100px; height: 100px; border-radius: 50%;
+      border: 4px solid #e2e8f0; border-top-color: var(--accent);
+      border-right-color: var(--accent-2);
+      animation: obSpin 1s linear infinite; margin-bottom: 32px;
+    }
+    @keyframes obSpin { to { transform: rotate(360deg); } }
+
+    .ob-analysis-steps { width: 100%; max-width: 400px; }
+    .ob-analysis-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; font-size: 14px; color: var(--text-primary);
+    }
+    .ob-analysis-item.done       { color: #16a34a; }
+    .ob-analysis-item.processing { color: var(--accent); }
+    .ob-analysis-item.pending    { color: #94a3b8; }
+    .ob-analysis-icon {
+      font-size: 18px; width: 24px; text-align: center; flex-shrink: 0;
+    }
+    .ob-analysis-item.processing .ob-analysis-icon {
+      animation: obSpin 1s linear infinite; display: inline-block;
+    }
+    .ob-analysis-eta { margin-top: 24px; font-size: 13px; color: var(--text-secondary); }
+
+    .ob-profile-card {
+      background: #f8fafc; border: 1px solid var(--border-subtle);
+      border-radius: 16px; padding: 24px; margin-bottom: 24px;
+    }
+    .ob-dim-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    }
+    .ob-dim-row:last-child { margin-bottom: 0; }
+    .ob-dim-name {
+      width: 80px; flex-shrink: 0; font-size: 13px;
+      font-weight: 600; color: var(--text-primary);
+    }
+    .ob-dim-bar-wrap {
+      flex: 1; height: 8px; background: #e2e8f0;
+      border-radius: 4px; overflow: hidden;
+    }
+    .ob-dim-bar {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.6s ease;
+    }
+    .ob-dim-label {
+      width: 80px; flex-shrink: 0; font-size: 12px; color: var(--text-secondary);
+    }
+    .ob-dim-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .ob-dim-btn {
+      width: 28px; height: 28px; border: 1px solid var(--border-subtle);
+      border-radius: 8px; background: #fff; cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .ob-dim-btn:hover { border-color: var(--accent); background: rgba(99,102,241,0.06); }
+
+    .ob-section-title {
+      font-size: 14px; font-weight: 600;
+      color: var(--text-primary); margin-bottom: 12px;
+    }
+    .ob-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .ob-tag {
+      padding: 6px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1));
+      color: var(--accent); font-size: 13px; font-weight: 500;
+      border: 1px solid rgba(99,102,241,0.2);
+    }
+
+    .ob-phrases { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .ob-phrase {
+      display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 10px; background: #f1f5f9; font-size: 13px;
+      color: var(--text-primary); border: 1px solid var(--border-subtle);
+    }
+    .ob-phrase-x {
+      cursor: pointer; color: #94a3b8; font-size: 14px;
+      line-height: 1; transition: color 0.2s;
+    }
+    .ob-phrase-x:hover { color: #ef4444; }
+
+    .ob-taboo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+    .ob-taboo-item {
+      display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 10px; background: #fef2f2; font-size: 13px;
+      color: #dc2626; border: 1px solid #fecaca;
+    }
+    .ob-taboo-x {
+      cursor: pointer; color: #f87171; font-size: 14px;
+      line-height: 1; transition: color 0.2s;
+    }
+    .ob-taboo-x:hover { color: #dc2626; }
+    .ob-taboo-add {
+      padding: 6px 12px; border-radius: 10px; background: #fff;
+      border: 1px dashed #fecaca; font-size: 13px; color: #f87171;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .ob-taboo-add:hover { background: #fef2f2; border-style: solid; }
+
+    @media (max-width: 600px) {
+      .ob-upload-grid { grid-template-columns: 1fr; }
+      .ob-title { font-size: 22px; }
+    }
+
+    @media (max-width: 1199px) {
+      .scene-pills { display: none; }
+      .right-panel { display: none; }
+      .main-wrap .panel-toggle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Onboarding Overlay -->
+  <div id="onboarding-overlay">
+    <div class="ob-progress"><div class="ob-progress-fill" id="obProgressFill" style="width:16.67%"></div></div>
+    <div class="ob-body">
+      <div class="ob-content">
+
+        <!-- Step 1: Welcome -->
+        <div class="ob-step active" id="obStep1">
+          <div class="ob-welcome-icon">🤖</div>
+          <h1 class="ob-title">欢迎来到 AI数字投影</h1>
+          <p class="ob-subtitle">接下来我们将一起创建专属于你的数字分身</p>
+          <div class="ob-flow-preview">
+            <div class="ob-flow-step"><div class="ob-flow-dot">1</div><span class="ob-flow-label">性格测试</span></div>
+            <span class="ob-flow-arrow">→</span>
+            <div class="ob-flow-step"><div class="ob-flow-dot">2</div><span class="ob-flow-label">深度采集</span></div>
+            <span class="ob-flow-arrow">→</span>
+            <div class="ob-flow-step"><div class="ob-flow-dot">3</div><span class="ob-flow-label">数据导入</span></div>
+            <span class="ob-flow-arrow">→</span>
+            <div class="ob-flow-step"><div class="ob-flow-dot">4</div><span class="ob-flow-label">AI分析</span></div>
+            <span class="ob-flow-arrow">→</span>
+            <div class="ob-flow-step"><div class="ob-flow-dot">5</div><span class="ob-flow-label">画像确认</span></div>
+          </div>
+          <p class="ob-trust">🔒 所有数据本地加密存储，完全由你掌控</p>
+          <p class="ob-time">⏱️ 预计需要15-30分钟</p>
+          <button type="button" class="ob-btn-primary large" onclick="obNextStep()">开始创建 →</button>
+        </div>
+
+        <!-- Step 2: Personality Test -->
+        <div class="ob-step" id="obStep2">
+          <h1 class="ob-title">基础性格测试</h1>
+          <p class="ob-question-counter" id="obQuizCounter">第 1/8 题</p>
+
+          <div class="ob-quiz-q active" id="obQuiz1">
+            <p class="ob-question-text">朋友聚会结束后，你通常感到？</p>
+            <div class="ob-options" data-type="radio">
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>精力充沛，还想继续</div>
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>有点累，想回家独处</div>
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>看情况而定</div>
+            </div>
+          </div>
+
+          <div class="ob-quiz-q" id="obQuiz2">
+            <p class="ob-question-text">在微信群里讨论事情时，你的消息通常是？</p>
+            <div class="ob-slider-wrap">
+              <div class="ob-slider-labels"><span>极简短</span><span>很详细</span></div>
+              <input type="range" class="ob-slider-input" min="1" max="5" value="3" step="1">
+            </div>
+          </div>
+
+          <div class="ob-quiz-q" id="obQuiz3">
+            <p class="ob-question-text">遇到不公平的事情时，你更倾向于？</p>
+            <div class="ob-options" data-type="radio">
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>直接表达不满</div>
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>心里不爽但不表现</div>
+              <div class="ob-option" onclick="obSelectRadio(this)"><span class="ob-radio"></span>先理性分析再决定</div>
+            </div>
+          </div>
+
+          <div class="ob-quiz-q" id="obQuiz4">
+            <p class="ob-question-text">以下哪些话题你不愿意公开讨论？（多选）</p>
+            <div class="ob-options" data-type="checkbox">
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>政治</div>
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>宗教</div>
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>收入</div>
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>感情</div>
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>家庭隐私</div>
+              <div class="ob-option" onclick="obToggleCheck(this)"><span class="ob-checkbox"></span>健康状况</div>
+            </div>
+          </div>
+
+          <div class="ob-nav">
+            <button type="button" class="ob-btn-secondary" onclick="obQuizPrev()">← 上一题</button>
+            <button type="button" class="ob-btn-next" onclick="obQuizNext()">下一题 →</button>
+          </div>
+          <div class="ob-mini-progress">
+            <span id="obQuizMiniText">1/8 题已完成</span>
+            <div class="ob-mini-bar"><div class="ob-mini-fill" id="obQuizMiniFill" style="width:12.5%"></div></div>
+          </div>
+        </div>
+
+        <!-- Step 3: Deep Collection -->
+        <div class="ob-step" id="obStep3">
+          <h1 class="ob-title">深度性格采集</h1>
+          <p class="ob-subtitle">用你最自然的方式回答以下问题</p>
+          <div class="ob-chat-area">
+            <div class="ob-chat-bubble">
+              <div class="ob-chat-avatar">🤖</div>
+              <div class="ob-chat-msg">请用3句话介绍一下你自己，就像跟新朋友聊天那样 😊</div>
+            </div>
+            <textarea class="ob-textarea" id="obDeepAnswer" placeholder="在这里输入你的回答..."></textarea>
+            <p class="ob-voice-hint">💡 也可以点击 🎤 用语音回答</p>
+            <div class="ob-pending-questions">
+              <div class="ob-pending-q"><span class="ob-pending-num">2</span>你经常说的口头禅或语气词有哪些？</div>
+              <div class="ob-pending-q"><span class="ob-pending-num">3</span>朋友遇到困难来找你倾诉，你通常怎么回应？</div>
+            </div>
+          </div>
+          <button type="button" class="ob-btn-primary" onclick="obNextStep()">下一步 →</button>
+        </div>
+
+        <!-- Step 4: Data Import -->
+        <div class="ob-step" id="obStep4">
+          <h1 class="ob-title">导入你的个人数据</h1>
+          <p class="ob-subtitle">这些数据将成为数字分身的"记忆"和"表达素材"</p>
+          <div class="ob-upload-grid">
+            <div class="ob-upload-card">
+              <div class="ob-upload-icon">📝</div>
+              <div class="ob-upload-type">文字数据</div>
+              <div class="ob-upload-formats">TXT, DOCX, PDF, 聊天记录</div>
+              <div class="ob-upload-area">拖拽文件到此处或点击上传</div>
+              <div class="ob-upload-recommend">推荐: 500条以上</div>
+              <div class="ob-upload-status">已选择 0 个文件</div>
+            </div>
+            <div class="ob-upload-card">
+              <div class="ob-upload-icon">🖼️</div>
+              <div class="ob-upload-type">图片数据</div>
+              <div class="ob-upload-formats">JPG, PNG, WEBP, 截图</div>
+              <div class="ob-upload-area">拖拽文件到此处或点击上传</div>
+              <div class="ob-upload-recommend">推荐: 50张以上（支持OCR自动提取文字）</div>
+              <div class="ob-upload-status">已选择 0 个文件</div>
+            </div>
+            <div class="ob-upload-card">
+              <div class="ob-upload-icon">🎙️</div>
+              <div class="ob-upload-type">语音数据</div>
+              <div class="ob-upload-formats">MP3, WAV, M4A</div>
+              <div class="ob-upload-area">拖拽文件到此处或点击上传</div>
+              <div class="ob-upload-recommend">推荐: 30分钟以上</div>
+              <div class="ob-upload-status">已选择 0 个文件</div>
+            </div>
+            <div class="ob-upload-card">
+              <div class="ob-upload-icon">🎬</div>
+              <div class="ob-upload-type">视频数据（带语音）</div>
+              <div class="ob-upload-formats">MP4, MOV, AVI</div>
+              <div class="ob-upload-area">拖拽文件到此处或点击上传</div>
+              <div class="ob-upload-recommend">推荐: 10段以上（自动分离音轨与画面）</div>
+              <div class="ob-upload-status">已选择 0 个文件</div>
+            </div>
+          </div>
+          <div class="ob-import-footer">
+            <button type="button" class="ob-skip-link" onclick="obNextStep()">稍后补充</button>
+            <button type="button" class="ob-btn-primary" onclick="obNextStep()">开始分析 →</button>
+          </div>
+          <p class="ob-import-note">💡 上传越多数据，数字分身越像你</p>
+        </div>
+
+        <!-- Step 5: AI Analysis -->
+        <div class="ob-step" id="obStep5">
+          <h1 class="ob-title">正在构建你的性格画像...</h1>
+          <div class="ob-analysis-center">
+            <div class="ob-spinner-ring"></div>
+            <div class="ob-analysis-steps">
+              <div class="ob-analysis-item done"><span class="ob-analysis-icon">✅</span>性格测试数据分析完成</div>
+              <div class="ob-analysis-item done"><span class="ob-analysis-icon">✅</span>语言风格特征提取完成</div>
+              <div class="ob-analysis-item done"><span class="ob-analysis-icon">✅</span>口头禅与表达习惯识别完成</div>
+              <div class="ob-analysis-item processing"><span class="ob-analysis-icon">🔄</span>性格画像生成中...</div>
+              <div class="ob-analysis-item pending"><span class="ob-analysis-icon">○</span>数字分身初始化</div>
+            </div>
+            <p class="ob-analysis-eta">预计还需要 1-2 分钟</p>
+          </div>
+        </div>
+
+        <!-- Step 6: Profile Confirm -->
+        <div class="ob-step" id="obStep6">
+          <h1 class="ob-title">你的专属性格画像</h1>
+          <p class="ob-subtitle" style="margin-bottom:24px">请确认以下分析结果是否准确</p>
+          <div class="ob-profile-card">
+            <div class="ob-dim-row">
+              <span class="ob-dim-name">内外向</span>
+              <div class="ob-dim-bar-wrap"><div class="ob-dim-bar" style="width:35%"></div></div>
+              <span class="ob-dim-label">偏内向</span>
+              <div class="ob-dim-actions"><button type="button" class="ob-dim-btn" title="准确">✅</button><button type="button" class="ob-dim-btn" title="调整">✏️</button></div>
+            </div>
+            <div class="ob-dim-row">
+              <span class="ob-dim-name">情绪稳定</span>
+              <div class="ob-dim-bar-wrap"><div class="ob-dim-bar" style="width:75%"></div></div>
+              <span class="ob-dim-label">平和稳定</span>
+              <div class="ob-dim-actions"><button type="button" class="ob-dim-btn" title="准确">✅</button><button type="button" class="ob-dim-btn" title="调整">✏️</button></div>
+            </div>
+            <div class="ob-dim-row">
+              <span class="ob-dim-name">思维方式</span>
+              <div class="ob-dim-bar-wrap"><div class="ob-dim-bar" style="width:80%"></div></div>
+              <span class="ob-dim-label">理性逻辑</span>
+              <div class="ob-dim-actions"><button type="button" class="ob-dim-btn" title="准确">✅</button><button type="button" class="ob-dim-btn" title="调整">✏️</button></div>
+            </div>
+            <div class="ob-dim-row">
+              <span class="ob-dim-name">语言风格</span>
+              <div class="ob-dim-bar-wrap"><div class="ob-dim-bar" style="width:65%"></div></div>
+              <span class="ob-dim-label">幽默简练</span>
+              <div class="ob-dim-actions"><button type="button" class="ob-dim-btn" title="准确">✅</button><button type="button" class="ob-dim-btn" title="调整">✏️</button></div>
+            </div>
+            <div class="ob-dim-row">
+              <span class="ob-dim-name">情绪表达</span>
+              <div class="ob-dim-bar-wrap"><div class="ob-dim-bar" style="width:40%"></div></div>
+              <span class="ob-dim-label">内敛克制</span>
+              <div class="ob-dim-actions"><button type="button" class="ob-dim-btn" title="准确">✅</button><button type="button" class="ob-dim-btn" title="调整">✏️</button></div>
+            </div>
+          </div>
+          <h3 class="ob-section-title">核心性格标签</h3>
+          <div class="ob-tags">
+            <span class="ob-tag">偏内向</span>
+            <span class="ob-tag">理性思维</span>
+            <span class="ob-tag">幽默风趣</span>
+            <span class="ob-tag">简约干练</span>
+            <span class="ob-tag">原则性强</span>
+          </div>
+          <h3 class="ob-section-title">口头禅</h3>
+          <div class="ob-phrases">
+            <span class="ob-phrase">说白了 <span class="ob-phrase-x" onclick="this.parentElement.remove()">×</span></span>
+            <span class="ob-phrase">其实吧 <span class="ob-phrase-x" onclick="this.parentElement.remove()">×</span></span>
+            <span class="ob-phrase">我觉得 <span class="ob-phrase-x" onclick="this.parentElement.remove()">×</span></span>
+            <span class="ob-phrase">怎么说呢 <span class="ob-phrase-x" onclick="this.parentElement.remove()">×</span></span>
+          </div>
+          <h3 class="ob-section-title">禁忌话题</h3>
+          <div class="ob-taboo">
+            <span class="ob-taboo-item">政治 <span class="ob-taboo-x" onclick="this.parentElement.remove()">×</span></span>
+            <span class="ob-taboo-item">宗教 <span class="ob-taboo-x" onclick="this.parentElement.remove()">×</span></span>
+            <button type="button" class="ob-taboo-add">+ 添加</button>
+          </div>
+          <button type="button" class="ob-btn-primary large" onclick="obSkipToMain()">确认我的性格画像 ✓</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="user-row">
+        <div class="avatar">张</div>
+        <div class="user-meta">
+          <div class="user-name">
+            <span>张先生</span>
+            <span class="online-dot" title="在线"></span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:4px">AI数字投影</div>
+        </div>
+      </div>
+      <button type="button" class="btn-new-chat" id="btnNewChat">
+        <span style="font-size:18px;line-height:1">+</span>
+        <span>新建对话</span>
+      </button>
+    </div>
+    <div class="conv-list-wrap">
+      <div class="conv-item active" data-title="日常闲聊" data-badge="日常模式">
+        <span class="conv-icon">💬</span>
+        <div class="conv-body">
+          <div class="conv-title">日常闲聊</div>
+          <div class="conv-time">刚刚</div>
+        </div>
+      </div>
+      <div class="conv-item" data-title="朋友圈文案" data-badge="日常模式">
+        <span class="conv-icon">📝</span>
+        <div class="conv-body">
+          <div class="conv-title">朋友圈文案</div>
+          <div class="conv-time">昨天</div>
+        </div>
+      </div>
+      <div class="conv-item" data-title="工作邮件回复" data-badge="工作模式">
+        <span class="conv-icon">💼</span>
+        <div class="conv-body">
+          <div class="conv-title">工作邮件回复</div>
+          <div class="conv-time">3天前</div>
+        </div>
+      </div>
+      <div class="conv-item" data-title="个人观点整理" data-badge="正式模式">
+        <span class="conv-icon">🎯</span>
+        <div class="conv-body">
+          <div class="conv-title">个人观点整理</div>
+          <div class="conv-time">上周</div>
+        </div>
+      </div>
+      <div class="conv-item" data-title="产品文案撰写" data-badge="工作模式">
+        <span class="conv-icon">📄</span>
+        <div class="conv-body">
+          <div class="conv-title">产品文案撰写</div>
+          <div class="conv-time">2周前</div>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="footer-icons">
+        <button type="button" class="icon-tool" data-modal="modalData" title="数据中心">
+          <span class="emoji">📊</span>
+          <span class="hint">数据中心</span>
+        </button>
+        <button type="button" class="icon-tool" data-modal="modalPersonality" title="性格配置">
+          <span class="emoji">🧠</span>
+          <span class="hint">性格配置</span>
+        </button>
+        <button type="button" class="icon-tool" data-modal="modalMemory" title="记忆管理">
+          <span class="emoji">🧠</span>
+          <span class="hint">记忆</span>
+        </button>
+        <button type="button" class="icon-tool" data-modal="modalSettings" title="设置">
+          <span class="emoji">⚙️</span>
+          <span class="hint">设置</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="conv-title-main" id="topConvTitle">日常闲聊</span>
+          <span class="badge-scene" id="topBadge">日常模式</span>
+        </div>
+        <div class="scene-pills" id="scenePills">
+          <button type="button" class="scene-pill active" data-mode="日常">日常</button>
+          <button type="button" class="scene-pill" data-mode="工作">工作</button>
+          <button type="button" class="scene-pill" data-mode="亲友">亲友</button>
+          <button type="button" class="scene-pill" data-mode="正式">正式</button>
+        </div>
+        <a class="link-back" href="website.html">返回官网</a>
+      </header>
+
+      <div class="chat-scroll" id="chatScroll">
+        <div class="msg">
+          <div class="msg-row ai">
+            <div>
+              <div class="bubble ai">你好！我是你的AI数字分身。有什么想聊的吗？😊</div>
+              <div class="msg-meta">AI分身 · 10:30</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row user">
+            <div>
+              <div class="bubble user">帮我写一条朋友圈，关于周末去爬山的感受</div>
+              <div class="msg-meta">10:31</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row ai">
+            <div>
+              <div class="bubble ai">周末终于把自己从沙发上撅起来去爬了趟山。说实话，过程确实累得够呛，但站在山顶那一刻，看着远处的城市轮廓线，突然觉得——生活偶尔需要这种'自找苦吃'的时刻。
+
+下山的时候腿是软的，心情是硬的。🏔️
+
+#周末日常 #爬山 #自找苦吃的快乐</div>
+              <div class="msg-actions">
+                <button type="button" class="msg-action-btn">📋 复制</button>
+                <button type="button" class="msg-action-btn">🔊 转语音</button>
+                <button type="button" class="msg-action-btn">✏️ 编辑</button>
+              </div>
+              <div class="feedback-row">
+                <button type="button" class="fb-btn" data-fb="up">👍</button>
+                <button type="button" class="fb-btn" data-fb="down">👎</button>
+                <button type="button" class="fb-btn done" data-fb="like">这很像我 ✓</button>
+              </div>
+              <div class="msg-meta">AI分身 · 10:31</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row user">
+            <div>
+              <div class="bubble user">不错！再帮我改得更随意一点</div>
+              <div class="msg-meta">10:32</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row ai">
+            <div>
+              <div class="bubble ai">爬了个山，累得半死，但山顶风景确实绝了。就是下山的时候感觉膝盖不是自己的了😂
+
+偶尔折腾一下自己，挺好。
+
+#周末爬山</div>
+              <div class="msg-actions">
+                <button type="button" class="msg-action-btn">📋 复制</button>
+                <button type="button" class="msg-action-btn">🔊 转语音</button>
+                <button type="button" class="msg-action-btn">✏️ 编辑</button>
+              </div>
+              <div class="feedback-row">
+                <button type="button" class="fb-btn" data-fb="up">👍</button>
+                <button type="button" class="fb-btn" data-fb="down">👎</button>
+                <button type="button" class="fb-btn" data-fb="like">这很像我 ✓</button>
+              </div>
+              <div class="msg-meta">AI分身 · 10:32</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row user">
+            <div>
+              <div class="bubble user">这个风格很像我，就用这个</div>
+              <div class="msg-meta">10:32</div>
+            </div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="msg-row ai">
+            <div>
+              <div class="bubble ai">好的，已经帮你复制到剪贴板了！直接去朋友圈粘贴就行。还需要配什么图片建议吗？</div>
+              <div class="msg-meta">AI分身 · 10:33</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-dock">
+        <div class="input-row">
+          <button type="button" class="btn-attach" title="附件">📎</button>
+          <textarea class="input-field" id="chatInput" rows="1" placeholder="输入消息... (Enter发送, Shift+Enter换行)" autocomplete="off"></textarea>
+          <button type="button" class="btn-send" id="btnSend">发送 →</button>
+        </div>
+        <div class="input-hint">当前模式: <strong id="hintMode">日常</strong> | 性格匹配度: <strong>94%</strong> | 对话者情绪: <strong style="color:#22c55e">😊 积极</strong> | 记忆条数: <strong>847</strong></div>
+      </div>
+    </main>
+
+    <aside class="right-panel" id="rightPanel">
+      <button type="button" class="panel-toggle" id="panelToggle" aria-label="收起侧栏">◀</button>
+      <div class="panel-inner">
+        <div class="panel-tabs" id="panelTabs">
+          <button type="button" class="panel-tab active" data-pane="panePersona">性格画像</button>
+          <button type="button" class="panel-tab" data-pane="paneData">数据概览</button>
+          <button type="button" class="panel-tab" data-pane="paneMemory">记忆</button>
+          <button type="button" class="panel-tab" data-pane="paneEmotion">情感</button>
+        </div>
+        <div class="panel-body">
+          <div class="panel-pane active" id="panePersona">
+            <div class="radar-wrap">
+              <div class="radar-grid">
+                <div class="radar-ring r1"></div>
+                <div class="radar-ring r2"></div>
+                <div class="radar-ring r3"></div>
+              </div>
+              <div class="radar-fill"></div>
+              <div class="radar-labels">
+                <span class="rl rl-0">语言风格<br>85%</span>
+                <span class="rl rl-1">性格特质<br>92%</span>
+                <span class="rl rl-2">观点立场<br>88%</span>
+                <span class="rl rl-3">情绪表达<br>79%</span>
+                <span class="rl rl-4">禁忌规避<br>95%</span>
+              </div>
+            </div>
+            <div class="tag-pills">
+              <span class="tag-pill">偏内向</span>
+              <span class="tag-pill">理性思维</span>
+              <span class="tag-pill">幽默风趣</span>
+              <span class="tag-pill">简约干练</span>
+              <span class="tag-pill">原则性强</span>
+            </div>
+            <div class="scene-config-block">
+              <h4>当前场景配置（日常模式）</h4>
+              <div class="cfg-row"><span>语气温度</span><span>温和 · 略活泼</span></div>
+              <div class="cfg-row"><span>信息密度</span><span>中等</span></div>
+              <div class="cfg-row"><span>幽默权重</span><span>较高</span></div>
+              <div class="cfg-row"><span>正式程度</span><span>偏低</span></div>
+            </div>
+          </div>
+          <div class="panel-pane" id="paneData">
+            <div class="stats-grid">
+              <div class="stat-card"><div class="stat-val">2,847</div><div class="stat-label">文字数据</div></div>
+              <div class="stat-card"><div class="stat-val">45分钟</div><div class="stat-label">语音数据</div></div>
+              <div class="stat-card"><div class="stat-val">12段</div><div class="stat-label">视频数据</div></div>
+              <div class="stat-card"><div class="stat-val">22/22</div><div class="stat-label">性格维度</div></div>
+            </div>
+            <div class="info-line">已用 2.3GB / 10GB</div>
+            <div class="storage-bar"><div class="storage-fill"></div></div>
+            <div class="info-line">最近训练: 2026-04-01 14:30</div>
+            <div class="info-line">模型状态: ✅ 正常</div>
+          </div>
+          <div class="panel-pane" id="paneMemory">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">分身记住的关键信息</div>
+            <div style="padding:10px;border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:8px;font-size:13px;background:#fafafa">
+              <div style="font-weight:600;color:var(--accent);margin-bottom:4px">📌 重要事件</div>
+              <div>2025年3月升职为项目经理</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">来源: 对话 · 2025-03-15</div>
+            </div>
+            <div style="padding:10px;border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:8px;font-size:13px;background:#fafafa">
+              <div style="font-weight:600;color:var(--accent);margin-bottom:4px">👥 人物关系</div>
+              <div>张三 — 大学室友，在腾讯工作</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">关系亲密度: ★★★★☆</div>
+            </div>
+            <div style="padding:10px;border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:8px;font-size:13px;background:#fafafa">
+              <div style="font-weight:600;color:var(--accent);margin-bottom:4px">❤️ 偏好</div>
+              <div>喜欢《肖申克的救赎》· 不吃香菜 · 每周三健身</div>
+            </div>
+            <div style="padding:10px;border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:8px;font-size:13px;background:#fafafa">
+              <div style="font-weight:600;color:var(--accent);margin-bottom:4px">💬 待跟进</div>
+              <div>下周三有客户演示</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">将在周三主动提醒</div>
+            </div>
+            <div style="text-align:center;margin-top:12px"><a style="font-size:12px;color:var(--accent);cursor:pointer">查看全部记忆 →</a></div>
+          </div>
+          <div class="panel-pane" id="paneEmotion">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">对话者情绪趋势</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+              <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;font-size:20px">😊</div>
+              <div>
+                <div style="font-size:14px;font-weight:600;color:var(--text-primary)">当前情绪: 积极</div>
+                <div style="font-size:11px;color:var(--text-secondary)">置信度: 85%</div>
+              </div>
+            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:8px">近7日情绪分布</div>
+            <div style="display:flex;gap:4px;margin-bottom:16px;height:60px;align-items:flex-end">
+              <div style="flex:1;background:#22c55e;border-radius:4px 4px 0 0;height:80%" title="周一:积极"></div>
+              <div style="flex:1;background:#22c55e;border-radius:4px 4px 0 0;height:70%" title="周二:积极"></div>
+              <div style="flex:1;background:#f59e0b;border-radius:4px 4px 0 0;height:45%" title="周三:一般"></div>
+              <div style="flex:1;background:#f59e0b;border-radius:4px 4px 0 0;height:40%" title="周四:一般"></div>
+              <div style="flex:1;background:#22c55e;border-radius:4px 4px 0 0;height:90%" title="周五:积极"></div>
+              <div style="flex:1;background:#22c55e;border-radius:4px 4px 0 0;height:75%" title="周六:积极"></div>
+              <div style="flex:1;background:#22c55e;border-radius:4px 4px 0 0;height:85%" title="今天:积极"></div>
+            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:8px">共情策略</div>
+            <div style="font-size:12px;color:var(--text-secondary);padding:10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border-subtle)">当前策略: <strong style="color:var(--accent)">积极回应，分享喜悦</strong><br>（基于你"强共情+温和"的性格）</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal: 数据中心 -->
+  <div class="modal-overlay" id="modalData" role="dialog" aria-modal="true" aria-labelledby="modalDataTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalDataTitle">数据中心</h2>
+        <button type="button" class="modal-close" data-close="modalData" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-tabs" id="dataModalTabs">
+        <button type="button" class="modal-tab active" data-pane="dataPaneText">文字</button>
+        <button type="button" class="modal-tab" data-pane="dataPaneVoice">语音</button>
+        <button type="button" class="modal-tab" data-pane="dataPaneVideo">视频</button>
+        <button type="button" class="modal-tab" data-pane="dataPanePersona">性格</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-pane active" id="dataPaneText">
+          <div class="upload-bar">
+            <button type="button" class="btn-upload">📤 上传数据</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>内容摘要</th>
+                <th>分类</th>
+                <th>场景</th>
+                <th>上传时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>周末爬山随笔与心情记录…</td>
+                <td>社交动态</td>
+                <td>日常</td>
+                <td>2026-03-30 09:12</td>
+                <td class="table-actions"><button type="button" class="link-action">查看</button><button type="button" class="link-action">删除</button></td>
+              </tr>
+              <tr>
+                <td>项目周会纪要及待办清单…</td>
+                <td>工作笔记</td>
+                <td>工作</td>
+                <td>2026-03-28 18:40</td>
+                <td class="table-actions"><button type="button" class="link-action">查看</button><button type="button" class="link-action">删除</button></td>
+              </tr>
+              <tr>
+                <td>与家人聚餐聊天片段整理…</td>
+                <td>生活对话</td>
+                <td>亲友</td>
+                <td>2026-03-25 20:05</td>
+                <td class="table-actions"><button type="button" class="link-action">查看</button><button type="button" class="link-action">删除</button></td>
+              </tr>
+              <tr>
+                <td>产品发布会演讲稿草稿…</td>
+                <td>公开表达</td>
+                <td>正式</td>
+                <td>2026-03-22 11:18</td>
+                <td class="table-actions"><button type="button" class="link-action">查看</button><button type="button" class="link-action">删除</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-pane" id="dataPaneVoice">
+          <p class="info-line" style="margin-bottom:12px">语音素材将用于语调与节奏建模。支持 MP3 / WAV，单文件建议不超过 60 分钟。</p>
+          <button type="button" class="btn-upload">📤 上传语音</button>
+        </div>
+        <div class="modal-pane" id="dataPaneVideo">
+          <p class="info-line" style="margin-bottom:12px">视频数据用于微表情与肢体语言特征提取（原型展示）。</p>
+          <button type="button" class="btn-upload">📤 上传视频</button>
+        </div>
+        <div class="modal-pane" id="dataPanePersona">
+          <p class="info-line">性格相关问卷与标注数据将汇总到此页签，可在「性格配置」中调整权重。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 性格配置 -->
+  <div class="modal-overlay" id="modalPersonality" role="dialog" aria-modal="true" aria-labelledby="modalPersTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalPersTitle">性格配置</h2>
+        <button type="button" class="modal-close" data-close="modalPersonality" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="dim-block">
+          <div class="dim-head"><span class="dim-name">内外向倾向</span><span class="dim-val-label" id="lblIntro">35% · 偏内向</span></div>
+          <input type="range" class="slider" id="slIntro" min="0" max="100" value="35" />
+        </div>
+        <div class="dim-block">
+          <div class="dim-head"><span class="dim-name">情绪稳定性</span><span class="dim-val-label" id="lblMood">75% · 平和稳定</span></div>
+          <input type="range" class="slider" id="slMood" min="0" max="100" value="75" />
+        </div>
+        <div class="dim-block">
+          <div class="dim-head"><span class="dim-name">思维方式</span><span class="dim-val-label" id="lblThink">80% · 理性逻辑</span></div>
+          <input type="range" class="slider" id="slThink" min="0" max="100" value="80" />
+        </div>
+        <div class="dim-block">
+          <div class="dim-head"><span class="dim-name">语言风格</span><span class="dim-val-label" id="lblLang">60% · 幽默+简练</span></div>
+          <input type="range" class="slider" id="slLang" min="0" max="100" value="60" />
+        </div>
+        <div class="dim-block">
+          <div class="dim-head"><span class="dim-name">情绪表达</span><span class="dim-val-label" id="lblExpress">40% · 内敛克制</span></div>
+          <input type="range" class="slider" id="slExpress" min="0" max="100" value="40" />
+        </div>
+        <h4 style="font-size:13px;margin:16px 0 8px;color:var(--text-secondary)">场景切换</h4>
+        <div class="scene-cards" id="modalSceneCards">
+          <div class="scene-card pick" data-scene="日常">日常</div>
+          <div class="scene-card" data-scene="工作">工作</div>
+          <div class="scene-card" data-scene="亲友">亲友</div>
+        </div>
+        <button type="button" class="btn-save" id="btnSavePersona">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 记忆管理 -->
+  <div class="modal-overlay" id="modalMemory" role="dialog" aria-modal="true" aria-labelledby="modalMemoryTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalMemoryTitle">记忆管理</h2>
+        <button type="button" class="modal-close" data-close="modalMemory" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-tabs" id="memoryModalTabs">
+        <button type="button" class="modal-tab active" data-pane="memPaneEvents">重要事件</button>
+        <button type="button" class="modal-tab" data-pane="memPanePeople">人物关系</button>
+        <button type="button" class="modal-tab" data-pane="memPanePrefs">偏好观点</button>
+        <button type="button" class="modal-tab" data-pane="memPaneGrowth">成长档案</button>
+        <button type="button" class="modal-tab" data-pane="memPaneCapsule">时间胶囊</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-pane active" id="memPaneEvents">
+          <div class="upload-bar"><button type="button" class="btn-upload">+ 手动添加记忆</button></div>
+          <table class="data-table">
+            <thead><tr><th>时间</th><th>事件</th><th>类型</th><th>来源</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>2025-03</td><td>升职为项目经理</td><td>🏢 工作</td><td>对话自动提取</td><td class="table-actions"><button type="button" class="link-action">编辑</button><button type="button" class="link-action">删除</button></td></tr>
+              <tr><td>2024-08</td><td>日本旅行两周</td><td>✈️ 生活</td><td>对话自动提取</td><td class="table-actions"><button type="button" class="link-action">编辑</button><button type="button" class="link-action">删除</button></td></tr>
+              <tr><td>2024-05</td><td>女儿小雨出生</td><td>👨‍👩‍👧 家庭</td><td>手动录入</td><td class="table-actions"><button type="button" class="link-action">编辑</button><button type="button" class="link-action">删除</button></td></tr>
+              <tr><td>2023-06</td><td>入职当前公司</td><td>🏢 工作</td><td>数据导入</td><td class="table-actions"><button type="button" class="link-action">编辑</button><button type="button" class="link-action">删除</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-pane" id="memPanePeople">
+          <div class="upload-bar"><button type="button" class="btn-upload">+ 添加人物</button></div>
+          <table class="data-table">
+            <thead><tr><th>称呼</th><th>关系</th><th>亲密度</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>小雨</td><td>👧 女儿</td><td>★★★★★</td><td>2024年5月出生</td><td class="table-actions"><button type="button" class="link-action">编辑</button></td></tr>
+              <tr><td>张三</td><td>🧑‍🤝‍🧑 大学室友</td><td>★★★★☆</td><td>在腾讯工作，经常约打球</td><td class="table-actions"><button type="button" class="link-action">编辑</button></td></tr>
+              <tr><td>李总</td><td>👔 上级</td><td>★★★☆☆</td><td>比较严格，注重细节</td><td class="table-actions"><button type="button" class="link-action">编辑</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-pane" id="memPanePrefs">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div style="padding:16px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#fafafa">
+              <div style="font-size:14px;font-weight:600;margin-bottom:10px">❤️ 喜好</div>
+              <div style="font-size:13px;margin-bottom:6px">🎬 最爱电影: 肖申克的救赎</div>
+              <div style="font-size:13px;margin-bottom:6px">📚 阅读偏好: 科幻、商业</div>
+              <div style="font-size:13px;margin-bottom:6px">🍜 饮食: 喜欢日料，不吃香菜</div>
+              <div style="font-size:13px">🏃 运动: 每周三健身，周末跑步</div>
+            </div>
+            <div style="padding:16px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);background:#fafafa">
+              <div style="font-size:14px;font-weight:600;margin-bottom:10px">💭 观点</div>
+              <div style="font-size:13px;margin-bottom:6px">💼 远程办公效率更高（强烈支持）</div>
+              <div style="font-size:13px;margin-bottom:6px">🏠 极简主义生活方式（支持）</div>
+              <div style="font-size:13px;margin-bottom:6px">📱 反对职场PUA（强烈反对）</div>
+              <div style="font-size:13px">🎓 终身学习很重要（强烈支持）</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-pane" id="memPaneGrowth">
+          <div style="text-align:center;padding:24px">
+            <div style="font-size:16px;font-weight:600;margin-bottom:16px">📈 性格成长轨迹</div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:12px;color:#64748b"><span>2024-01</span><span>2024-07</span><span>2025-01</span><span>2025-07</span><span>2026-04</span></div>
+            <div style="height:80px;background:linear-gradient(90deg,rgba(99,102,241,0.1),rgba(99,102,241,0.2),rgba(139,92,246,0.3));border-radius:8px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#64748b">性格变化趋势图（原型示意）</div>
+            <div style="display:flex;gap:16px;justify-content:center;font-size:13px">
+              <span>📊 年度回顾报告</span>
+              <span>📝 变更日志 (12条)</span>
+              <span>🔖 关键转折点 (3个)</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-pane" id="memPaneCapsule">
+          <div style="text-align:center;padding:16px 0 8px">
+            <div style="font-size:40px;margin-bottom:12px">⏳</div>
+            <div style="font-size:16px;font-weight:600;margin-bottom:8px">时间胶囊</div>
+            <div style="font-size:13px;color:#64748b;margin-bottom:20px">保存分身快照，与过去的自己对话，给未来留言</div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>名称</th><th>保存时间</th><th>类型</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>刚入职时的自己</td><td>2023-06-15</td><td>📸 分身快照</td><td class="table-actions"><button type="button" class="link-action">对话</button><button type="button" class="link-action">对比</button></td></tr>
+              <tr><td>给女儿18岁的信</td><td>2026-01-20</td><td>✉️ 时间锁消息</td><td class="table-actions"><button type="button" class="link-action">查看</button><button type="button" class="link-action">编辑</button></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:16px;display:flex;gap:10px">
+            <button type="button" class="btn-upload">📸 保存当前快照</button>
+            <button type="button" class="btn-upload" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">✉️ 写给未来的信</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 设置 -->
+  <div class="modal-overlay" id="modalSettings" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-head">
+        <h2 class="modal-title">设置</h2>
+        <button type="button" class="modal-close" data-close="modalSettings" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" style="font-size:14px">
+        <div style="margin-bottom:20px">
+          <div style="font-weight:600;margin-bottom:10px">🔔 主动交互设置</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>事件跟进提醒</span><span style="color:var(--accent);font-weight:600">已开启</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>纪念日祝福</span><span style="color:var(--accent);font-weight:600">已开启</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>定时关怀</span><span style="color:var(--accent);font-weight:600">每晚21:00</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>每日上限</span><span style="color:var(--text-secondary)">3条/天</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>免打扰时段</span><span style="color:var(--text-secondary)">23:00 - 08:00</span></div>
+        </div>
+        <div style="margin-bottom:20px">
+          <div style="font-weight:600;margin-bottom:10px">🔗 第三方数据集成</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>微信聊天记录</span><span style="color:#94a3b8">未导入</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>手机日历</span><span style="color:var(--accent)">已同步</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>健康数据</span><span style="color:#94a3b8">未连接</span></div>
+        </div>
+        <div style="margin-bottom:20px">
+          <div style="font-weight:600;margin-bottom:10px">📜 数字遗嘱</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>身后方案</span><span style="color:var(--text-secondary)">冻结</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>继承人</span><span style="color:var(--text-secondary)">未设置</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>情感依赖防护</span><span style="color:var(--accent);font-weight:600">已开启</span></div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:10px">⚙️ 其他</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span>账户安全</span><span style="color:var(--accent)">已启用2FA</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><span>隐私设置</span><span style="color:var(--text-secondary)">查看 →</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ——— Onboarding ——— */
+    var obOverlay = document.getElementById('onboarding-overlay');
+    var obCurrentStep = 1;
+    var obQuizCurrent = 1;
+    var obStep5Timer = null;
+
+    function obUpdateProgress() {
+      var fill = document.getElementById('obProgressFill');
+      if (fill) fill.style.width = (obCurrentStep / 6 * 100) + '%';
+    }
+
+    function obShowStep(n) {
+      document.querySelectorAll('.ob-step').forEach(function(s) { s.classList.remove('active'); });
+      var step = document.getElementById('obStep' + n);
+      if (step) step.classList.add('active');
+      obUpdateProgress();
+      if (n === 5) {
+        if (obStep5Timer) clearTimeout(obStep5Timer);
+        obStep5Timer = setTimeout(function() {
+          obCurrentStep = 6;
+          obShowStep(6);
+          obStep5Timer = null;
+        }, 3000);
+      }
+    }
+
+    function obNextStep() {
+      if (obCurrentStep < 6) {
+        obCurrentStep++;
+        obShowStep(obCurrentStep);
+      }
+    }
+
+    function obPrevStep() {
+      if (obCurrentStep > 1) {
+        if (obStep5Timer) { clearTimeout(obStep5Timer); obStep5Timer = null; }
+        obCurrentStep--;
+        obShowStep(obCurrentStep);
+      }
+    }
+
+    function obSkipToMain() {
+      if (obStep5Timer) { clearTimeout(obStep5Timer); obStep5Timer = null; }
+      obOverlay.classList.add('hidden');
+      setTimeout(function() { obOverlay.style.display = 'none'; }, 600);
+    }
+
+    function obShowQuiz(n) {
+      obQuizCurrent = n;
+      document.querySelectorAll('.ob-quiz-q').forEach(function(q) { q.classList.remove('active'); });
+      var q = document.getElementById('obQuiz' + n);
+      if (q) q.classList.add('active');
+      document.getElementById('obQuizCounter').textContent = '第 ' + n + '/8 题';
+      document.getElementById('obQuizMiniText').textContent = n + '/8 题已完成';
+      document.getElementById('obQuizMiniFill').style.width = (n / 8 * 100) + '%';
+    }
+
+    function obQuizNext() {
+      if (obQuizCurrent < 4) {
+        obShowQuiz(obQuizCurrent + 1);
+      } else {
+        obNextStep();
+      }
+    }
+
+    function obQuizPrev() {
+      if (obQuizCurrent > 1) {
+        obShowQuiz(obQuizCurrent - 1);
+      } else {
+        obPrevStep();
+      }
+    }
+
+    function obSelectRadio(el) {
+      var parent = el.closest('.ob-options');
+      parent.querySelectorAll('.ob-option').forEach(function(o) { o.classList.remove('selected'); });
+      el.classList.add('selected');
+    }
+
+    function obToggleCheck(el) {
+      el.classList.toggle('selected');
+    }
+
+    (function () {
+      function openModal(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('open');
+      }
+      function closeModal(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+      }
+      function closeAllModals() {
+        document.querySelectorAll('.modal-overlay.open').forEach(function (o) {
+          o.classList.remove('open');
+        });
+      }
+
+      document.querySelectorAll('.icon-tool[data-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-modal');
+          if (!id) return;
+          var target = document.getElementById(id);
+          if (target && target.classList.contains('open')) {
+            closeModal(id);
+          } else {
+            closeAllModals();
+            openModal(id);
+          }
+        });
+      });
+
+      document.querySelectorAll('.modal-close[data-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeModal(btn.getAttribute('data-close'));
+        });
+      });
+
+      document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) overlay.classList.remove('open');
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeAllModals();
+      });
+
+      /* Right panel tabs */
+      document.querySelectorAll('#panelTabs .panel-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var paneId = tab.getAttribute('data-pane');
+          document.querySelectorAll('#panelTabs .panel-tab').forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          document.querySelectorAll('.panel-pane').forEach(function (p) {
+            p.classList.toggle('active', p.id === paneId);
+          });
+        });
+      });
+
+      /* Scene pills */
+      var modeMap = { '日常': '日常模式', '工作': '工作模式', '亲友': '亲友模式', '正式': '正式模式' };
+      document.querySelectorAll('#scenePills .scene-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          document.querySelectorAll('#scenePills .scene-pill').forEach(function (p) { p.classList.remove('active'); });
+          pill.classList.add('active');
+          var m = pill.getAttribute('data-mode');
+          var badge = document.getElementById('topBadge');
+          var hint = document.getElementById('hintMode');
+          if (badge && modeMap[m]) badge.textContent = modeMap[m];
+          if (hint) hint.textContent = m;
+        });
+      });
+
+      /* Conversation list */
+      document.querySelectorAll('.conv-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.conv-item').forEach(function (i) { i.classList.remove('active'); });
+          item.classList.add('active');
+          var title = item.getAttribute('data-title');
+          var badge = item.getAttribute('data-badge');
+          var tEl = document.getElementById('topConvTitle');
+          if (tEl && title) tEl.textContent = title;
+          var bEl = document.getElementById('topBadge');
+          if (bEl && badge) bEl.textContent = badge;
+        });
+      });
+
+      /* Panel collapse */
+      var rightPanel = document.getElementById('rightPanel');
+      var panelToggle = document.getElementById('panelToggle');
+      if (panelToggle && rightPanel) {
+        panelToggle.addEventListener('click', function () {
+          rightPanel.classList.toggle('collapsed');
+          panelToggle.textContent = rightPanel.classList.contains('collapsed') ? '▶' : '◀';
+          panelToggle.setAttribute('aria-label', rightPanel.classList.contains('collapsed') ? '展开侧栏' : '收起侧栏');
+        });
+      }
+
+      /* Data center modal tabs */
+      document.querySelectorAll('#dataModalTabs .modal-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var pid = tab.getAttribute('data-pane');
+          document.querySelectorAll('#dataModalTabs .modal-tab').forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          document.querySelectorAll('#modalData .modal-pane').forEach(function (p) {
+            p.classList.toggle('active', p.id === pid);
+          });
+        });
+      });
+
+      /* Personality sliders */
+      function introLabel(v) {
+        if (v < 40) return v + '% · 偏内向';
+        if (v > 60) return v + '% · 偏外向';
+        return v + '% · 均衡';
+      }
+      function moodLabel(v) {
+        if (v < 40) return v + '% · 敏感波动';
+        if (v > 65) return v + '% · 平和稳定';
+        return v + '% · 适中';
+      }
+      function thinkLabel(v) {
+        if (v < 45) return v + '% · 直觉感性';
+        if (v > 65) return v + '% · 理性逻辑';
+        return v + '% · 混合';
+      }
+      function langLabel(v) {
+        if (v < 40) return v + '% · 平实叙述';
+        if (v > 70) return v + '% · 幽默+简练';
+        return v + '% · 简练为主';
+      }
+      function expressLabel(v) {
+        if (v < 45) return v + '% · 内敛克制';
+        if (v > 65) return v + '% · 外放直率';
+        return v + '% · 适中';
+      }
+
+      var slIntro = document.getElementById('slIntro');
+      var slMood = document.getElementById('slMood');
+      var slThink = document.getElementById('slThink');
+      var slLang = document.getElementById('slLang');
+      var slExpress = document.getElementById('slExpress');
+
+      if (slIntro) slIntro.addEventListener('input', function () {
+        document.getElementById('lblIntro').textContent = introLabel(+slIntro.value);
+      });
+      if (slMood) slMood.addEventListener('input', function () {
+        document.getElementById('lblMood').textContent = moodLabel(+slMood.value);
+      });
+      if (slThink) slThink.addEventListener('input', function () {
+        document.getElementById('lblThink').textContent = thinkLabel(+slThink.value);
+      });
+      if (slLang) slLang.addEventListener('input', function () {
+        document.getElementById('lblLang').textContent = langLabel(+slLang.value);
+      });
+      if (slExpress) slExpress.addEventListener('input', function () {
+        document.getElementById('lblExpress').textContent = expressLabel(+slExpress.value);
+      });
+
+      document.querySelectorAll('#modalSceneCards .scene-card').forEach(function (c) {
+        c.addEventListener('click', function () {
+          document.querySelectorAll('#modalSceneCards .scene-card').forEach(function (x) { x.classList.remove('pick'); });
+          c.classList.add('pick');
+        });
+      });
+
+      document.getElementById('btnSavePersona').addEventListener('click', function () {
+        closeModal('modalPersonality');
+      });
+
+      /* Feedback buttons */
+      document.querySelectorAll('.fb-btn').forEach(function (fb) {
+        fb.addEventListener('click', function () {
+          var t = fb.getAttribute('data-fb');
+          if (t === 'like') {
+            fb.classList.toggle('done');
+            fb.textContent = fb.classList.contains('done') ? '这很像我 ✓' : '这很像我';
+          } else {
+            fb.style.transform = 'scale(0.92)';
+            setTimeout(function () { fb.style.transform = ''; }, 120);
+          }
+        });
+      });
+
+      /* Chat input Enter */
+      var chatInput = document.getElementById('chatInput');
+      var chatScroll = document.getElementById('chatScroll');
+      document.getElementById('btnSend').addEventListener('click', function () {
+        if (!chatInput.value.trim()) return;
+        chatInput.value = '';
+        chatInput.style.height = '44px';
+        chatScroll.scrollTop = chatScroll.scrollHeight;
+      });
+      chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('btnSend').click();
+        }
+      });
+      chatInput.addEventListener('input', function () {
+        chatInput.style.height = 'auto';
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+      });
+
+      document.getElementById('btnNewChat').addEventListener('click', function () {
+        document.querySelectorAll('.conv-item').forEach(function (i) { i.classList.remove('active'); });
+        document.getElementById('topConvTitle').textContent = '新对话';
+        document.getElementById('topBadge').textContent = '日常模式';
+      });
+
+      /* Memory modal tabs */
+      document.querySelectorAll('#memoryModalTabs .modal-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var pid = tab.getAttribute('data-pane');
+          document.querySelectorAll('#memoryModalTabs .modal-tab').forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          document.querySelectorAll('#modalMemory .modal-pane').forEach(function (p) {
+            p.classList.toggle('active', p.id === pid);
+          });
+        });
+      });
+
+      /* Initial scroll to bottom */
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    })();
+  </script>
+</body>
+</html>

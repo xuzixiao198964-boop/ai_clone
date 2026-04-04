@@ -1,0 +1,9 @@
+node_modules
+dist
+*.test.ts
+*.test.tsx
+__tests__
+.git
+.coverage
+vitest.setup.ts
+vitest.config.ts

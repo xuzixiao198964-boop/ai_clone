@@ -1,0 +1,45 @@
+部署引导流程修复 - 手动操作步骤
+=====================================
+
+由于网络连接不稳定，请手动执行以下步骤：
+
+## 方法1：使用SCP和SSH（推荐）
+
+1. 上传文件：
+```bash
+scp D:/work/AIClone/frontend/src/pages/Onboarding/Onboarding.tsx root@67.209.191.197:/tmp/
+```
+密码：2Rau8P29ZWvH
+
+2. SSH连接服务器：
+```bash
+ssh root@67.209.191.197
+```
+
+3. 在服务器上执行：
+```bash
+# 复制到容器
+docker cp /tmp/Onboarding.tsx backend-frontend-1:/app/src/pages/Onboarding/Onboarding.tsx
+
+# 重新构建前端
+cd /opt/aiclone/backend
+docker compose up -d --build frontend
+```
+
+## 方法2：使用SFTP工具（如WinSCP）
+
+1. 连接到服务器：67.209.191.197
+2. 上传 D:\work\AIClone\frontend\src\pages\Onboarding\Onboarding.tsx 到 /tmp/
+3. 在SSH终端执行上面的docker命令
+
+## 修改内容说明
+
+将引导流程改为对话式：
+- 记忆、知识库、情感、成长、伦理：改为对话引导，不跳转页面
+- 按钮改为"了解了"和"跳过"
+- 只有数据导入步骤提示用户操作位置并跳转
+
+## 验证
+
+部署完成后访问：http://67.209.191.197
+完成MBTI测试后，检查后续步骤是否为对话式引导。

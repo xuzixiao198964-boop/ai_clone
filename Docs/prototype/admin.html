@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI数字投影 — 管理后台</title>
+  <style>
+    :root {
+      --sidebar-bg: #0f172a;
+      --topbar-bg: #ffffff;
+      --content-bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --info: #3b82f6;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --sidebar-width: 240px;
+      --topbar-height: 60px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      color: var(--text-primary);
+      background: var(--content-bg);
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      min-width: 1200px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      min-width: var(--sidebar-width);
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      z-index: 100;
+    }
+
+    .sidebar-brand {
+      padding: 20px 18px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .sidebar-brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: 0.02em;
+    }
+
+    .sidebar-brand p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 0;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      color: #cbd5e1;
+      font-size: 14px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: rgba(255,255,255,0.06);
+      color: #f1f5f9;
+    }
+
+    .nav-item.active {
+      background: rgba(99, 102, 241, 0.15);
+      color: #e0e7ff;
+      border-left-color: var(--accent);
+    }
+
+    .nav-icon {
+      font-size: 16px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      padding: 16px 18px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .sidebar-user-info span {
+      display: block;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .sidebar-user-info small {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .logout-link {
+      font-size: 13px;
+      color: #94a3b8;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .logout-link:hover {
+      color: #f87171;
+    }
+
+    /* Main column */
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-height: 0;
+    }
+
+    .topbar {
+      height: var(--topbar-height);
+      min-height: var(--topbar-height);
+      background: var(--topbar-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .breadcrumb {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .breadcrumb strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .notify-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: #f1f5f9;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background 0.2s;
+    }
+
+    .notify-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .notify-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: var(--error);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar-user span {
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .topbar-user .avatar {
+      width: 38px;
+      height: 38px;
+    }
+
+    /* Content */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 32px;
+      min-height: 0;
+    }
+
+    .page {
+      display: none;
+      opacity: 0;
+      animation: pageIn 0.35s ease forwards;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes pageIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .card-pad {
+      padding: 20px 22px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+
+    /* Stats grid */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      padding: 20px 22px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      transition: box-shadow 0.25s ease, transform 0.2s ease;
+      border-top: 3px solid transparent;
+    }
+
+    .stat-card:hover {
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .stat-card.indigo { border-top-color: var(--accent); }
+    .stat-card.green { border-top-color: var(--success); }
+    .stat-card.purple { border-top-color: var(--accent-2); }
+    .stat-card.blue { border-top-color: var(--info); }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .stat-change {
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .stat-change.up { color: var(--success); }
+    .stat-card.indigo .stat-change.up { color: var(--accent); }
+    .stat-card.purple .stat-change.up { color: var(--accent-2); }
+    .stat-card.blue .stat-change.up { color: var(--info); }
+
+    /* Two column */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .row-2-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* Bar chart */
+    .bar-chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      height: 220px;
+      padding-top: 24px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      position: relative;
+    }
+
+    .bar-track {
+      flex: 1;
+      width: 100%;
+      max-width: 48px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .bar {
+      width: 100%;
+      max-width: 40px;
+      border-radius: 6px 6px 0 0;
+      background: linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%);
+      min-height: 4px;
+      transition: transform 0.2s ease, filter 0.2s ease;
+      cursor: default;
+      position: relative;
+    }
+
+    .bar:hover {
+      transform: scaleY(1.02);
+      filter: brightness(1.08);
+    }
+
+    .bar-tooltip {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--text-primary);
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+
+    .bar-tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border: 5px solid transparent;
+      border-top-color: var(--text-primary);
+    }
+
+    .bar:hover .bar-tooltip {
+      opacity: 1;
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 10px;
+    }
+
+    /* Donut */
+    .donut-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      padding: 16px 0;
+    }
+
+    .donut {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--accent) 0deg 100.8deg,
+        var(--accent-2) 100.8deg 262.8deg,
+        #94a3b8 262.8deg 360deg
+      );
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+    }
+
+    .donut-hole {
+      position: absolute;
+      inset: 42px;
+      background: var(--card-bg);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .donut-hole strong {
+      font-size: 22px;
+      color: var(--text-primary);
+    }
+
+    .donut-hole small {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .donut-legend {
+      list-style: none;
+    }
+
+    .donut-legend li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 12px 14px;
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-weight: 600;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text-primary);
+    }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    .data-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .link-action {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .link-action:hover {
+      text-decoration: underline;
+    }
+
+    /* Alert list */
+    .alert-list {
+      list-style: none;
+    }
+
+    .alert-item {
+      padding: 14px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+
+    .alert-item:last-child {
+      border-bottom: none;
+    }
+
+    .alert-item .meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* User page toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      max-width: 320px;
+      padding: 10px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+    }
+
+    .select-field {
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .page-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .page-btns button {
+      min-width: 36px;
+      height: 36px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .page-btns button:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .page-btns button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .page-btns button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Data tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .tab {
+      padding: 12px 18px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab:hover {
+      color: var(--text-primary);
+    }
+
+    .tab.active {
+      color: var(--accent);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .mini-stat {
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--card-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      transition: box-shadow 0.2s;
+    }
+
+    .mini-stat:hover {
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .mini-stat span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .mini-stat strong {
+      font-size: 18px;
+      color: var(--text-primary);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-outline {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      color: var(--text-primary);
+    }
+
+    .btn-outline:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    /* Monitor */
+    .metric-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      padding: 20px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      border-top: 4px solid #e2e8f0;
+      transition: box-shadow 0.25s;
+    }
+
+    .metric-card:hover {
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    .metric-card.border-green { border-top-color: var(--success); }
+    .metric-card.border-yellow { border-top-color: var(--warning); }
+    .metric-card.border-blue { border-top-color: var(--info); }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .metric-head h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .metric-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .progress-wrap {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .progress-bar.green { background: linear-gradient(90deg, #34d399, var(--success)); }
+    .progress-bar.yellow { background: linear-gradient(90deg, #fcd34d, var(--warning)); }
+    .progress-bar.red { background: linear-gradient(90deg, #f87171, var(--error)); }
+
+    .service-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .service-card {
+      padding: 20px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      transition: box-shadow 0.25s, transform 0.2s;
+    }
+
+    .service-card:hover {
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .service-card h4 {
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+
+    .service-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .quality-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      height: 160px;
+      padding: 16px 8px 0;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .quality-bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+    }
+
+    .quality-bar-track {
+      flex: 1;
+      width: 100%;
+      max-width: 36px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .quality-bar {
+      width: 100%;
+      max-width: 32px;
+      border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, #a78bfa 0%, var(--accent) 100%);
+      min-height: 8px;
+      transition: transform 0.2s;
+      position: relative;
+    }
+
+    .quality-bar:hover {
+      transform: scaleY(1.03);
+    }
+
+    .quality-bar:hover .bar-tooltip {
+      opacity: 1;
+    }
+
+    .quality-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .log-level {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .log-level.info { background: #dbeafe; color: #1d4ed8; }
+    .log-level.warn { background: #fef3c7; color: #b45309; }
+    .log-level.error { background: #fee2e2; color: #b91c1c; }
+
+    .placeholder-page {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-secondary);
+    }
+
+    .placeholder-page h2 {
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>AI数字投影</h1>
+        <p>管理后台</p>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-item active" data-page="overview" data-bc="系统概览">
+          <span class="nav-icon">📊</span>
+          <span>系统概览</span>
+        </div>
+        <div class="nav-item" data-page="users" data-bc="用户管理">
+          <span class="nav-icon">👥</span>
+          <span>用户管理</span>
+        </div>
+        <div class="nav-item" data-page="data" data-bc="数据管理">
+          <span class="nav-icon">📁</span>
+          <span>数据管理</span>
+        </div>
+        <div class="nav-item" data-page="api" data-bc="API管理">
+          <span class="nav-icon">🔑</span>
+          <span>API管理</span>
+        </div>
+        <div class="nav-item" data-page="monitor" data-bc="系统监控">
+          <span class="nav-icon">📈</span>
+          <span>系统监控</span>
+        </div>
+        <div class="nav-item" data-page="memory" data-bc="记忆管理">
+          <span class="nav-icon">🧠</span>
+          <span>记忆管理</span>
+        </div>
+        <div class="nav-item" data-page="emotion" data-bc="情感分析">
+          <span class="nav-icon">💗</span>
+          <span>情感分析</span>
+        </div>
+        <div class="nav-item" data-page="ethics" data-bc="伦理框架">
+          <span class="nav-icon">⚖️</span>
+          <span>伦理框架</span>
+        </div>
+        <div class="nav-item" data-page="alerts" data-bc="告警中心">
+          <span class="nav-icon">🔔</span>
+          <span>告警中心</span>
+        </div>
+        <div class="nav-item" data-page="oplog" data-bc="操作日志">
+          <span class="nav-icon">📋</span>
+          <span>操作日志</span>
+        </div>
+        <div class="nav-item" data-page="settings" data-bc="系统设置">
+          <span class="nav-icon">⚙️</span>
+          <span>系统设置</span>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar">管</div>
+          <div class="sidebar-user-info">
+            <span>管理员</span>
+            <small>超级管理员</small>
+          </div>
+        </div>
+        <a href="#" class="logout-link">退出登录</a>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="breadcrumb" id="breadcrumb">后台管理 / <strong>系统概览</strong></div>
+        <div class="topbar-right">
+          <button type="button" class="notify-btn" aria-label="通知">
+            🔔
+            <span class="notify-badge">3</span>
+          </button>
+          <div class="topbar-user">
+            <span>管理员</span>
+            <div class="avatar">管</div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- PAGE: 系统概览 -->
+        <div class="page active" id="page-overview">
+          <div class="stats-row">
+            <div class="stat-card indigo">
+              <div class="stat-label">注册用户</div>
+              <div class="stat-value">1,286</div>
+              <div class="stat-change up">↑ 12% 较上月</div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-label">今日活跃</div>
+              <div class="stat-value">342</div>
+              <div class="stat-change up">↑ 8% 较昨日</div>
+            </div>
+            <div class="stat-card purple">
+              <div class="stat-label">API调用次数</div>
+              <div class="stat-value">28,459</div>
+              <div class="stat-change up">↑ 23% 较上月</div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-label">数据总量</div>
+              <div class="stat-value">156 GB</div>
+              <div class="stat-change up">↑ 5.2 GB 本月</div>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="card card-pad">
+              <h3 class="card-title">API调用趋势</h3>
+              <div class="bar-chart-wrap" id="apiBarChart"></div>
+            </div>
+            <div class="card card-pad">
+              <h3 class="card-title">用户活跃度分布</h3>
+              <div class="donut-row">
+                <div class="donut">
+                  <div class="donut-hole">
+                    <strong>100%</strong>
+                    <small>活跃用户</small>
+                  </div>
+                </div>
+                <ul class="donut-legend">
+                  <li><span class="dot" style="background:var(--accent)"></span> 高活跃（日活） 28%</li>
+                  <li><span class="dot" style="background:var(--accent-2)"></span> 中活跃（周活） 45%</li>
+                  <li><span class="dot" style="background:#94a3b8"></span> 低活跃（月活） 27%</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-2-equal">
+            <div class="card card-pad">
+              <h3 class="card-title">最近注册用户</h3>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>用户名</th>
+                      <th>注册时间</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>张**</td><td>2026-04-02</td><td>正常 ✅</td><td><a class="link-action">查看</a></td></tr>
+                    <tr><td>李**</td><td>2026-04-01</td><td>正常 ✅</td><td><a class="link-action">查看</a></td></tr>
+                    <tr><td>王**</td><td>2026-03-31</td><td>待审核 🔶</td><td><a class="link-action">查看</a></td></tr>
+                    <tr><td>陈**</td><td>2026-03-30</td><td>正常 ✅</td><td><a class="link-action">查看</a></td></tr>
+                    <tr><td>赵**</td><td>2026-03-29</td><td>已冻结 🔴</td><td><a class="link-action">查看</a></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <h3 class="card-title">最近告警</h3>
+              <ul class="alert-list">
+                <li class="alert-item">
+                  <strong>🔴 严重</strong> — 「用户U156情感依赖指标超标，需人工介入」
+                  <div class="meta">10分钟前</div>
+                </li>
+                <li class="alert-item">
+                  <strong>🟡 警告</strong> — 「记忆一致性检测: 23条矛盾待确认」
+                  <div class="meta">30分钟前</div>
+                </li>
+                <li class="alert-item">
+                  <strong>🟡 警告</strong> — 「GPU使用率超过90%」
+                  <div class="meta">1小时前</div>
+                </li>
+                <li class="alert-item">
+                  <strong>🟡 警告</strong> — 「API响应时间P95超标」
+                  <div class="meta">3小时前</div>
+                </li>
+                <li class="alert-item">
+                  <strong>🟢 信息</strong> — 「每日自动备份完成」
+                  <div class="meta">6小时前</div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 用户管理 -->
+        <div class="page" id="page-users">
+          <h2 class="page-title">用户管理</h2>
+          <div class="toolbar">
+            <input type="search" class="search-input" placeholder="搜索用户名、手机号…" />
+            <button type="button" class="btn btn-primary">添加用户</button>
+            <select class="select-field" aria-label="状态筛选">
+              <option>状态：全部</option>
+              <option>正常</option>
+              <option>待审核</option>
+              <option>已冻结</option>
+            </select>
+            <select class="select-field" aria-label="角色筛选">
+              <option>角色：全部</option>
+              <option>普通用户</option>
+              <option>数据管理员</option>
+              <option>运维管理员</option>
+            </select>
+          </div>
+          <div class="card card-pad" style="padding:0">
+            <div class="table-wrap" style="border:none;border-radius:12px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>用户ID</th>
+                    <th>用户名</th>
+                    <th>手机号</th>
+                    <th>角色</th>
+                    <th>注册时间</th>
+                    <th>最后活跃</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>U001</td><td>张先生</td><td>138****1234</td><td>普通用户</td><td>2026-01-15</td><td>2026-04-02</td><td>✅ 正常</td>
+                    <td><a class="link-action">编辑</a> · <a class="link-action">禁用</a></td>
+                  </tr>
+                  <tr>
+                    <td>U002</td><td>李女士</td><td>139****5678</td><td>普通用户</td><td>2026-02-20</td><td>2026-04-01</td><td>✅ 正常</td>
+                    <td><a class="link-action">编辑</a> · <a class="link-action">禁用</a></td>
+                  </tr>
+                  <tr>
+                    <td>U003</td><td>王先生</td><td>137****9012</td><td>数据管理员</td><td>2026-03-01</td><td>2026-03-31</td><td>🔶 待审核</td>
+                    <td><a class="link-action">编辑</a> · <a class="link-action">审核</a></td>
+                  </tr>
+                  <tr>
+                    <td>U004</td><td>陈女士</td><td>136****3456</td><td>运维管理员</td><td>2026-03-10</td><td>2026-04-02</td><td>✅ 正常</td>
+                    <td><a class="link-action">编辑</a> · <a class="link-action">禁用</a></td>
+                  </tr>
+                  <tr>
+                    <td>U005</td><td>赵先生</td><td>135****7890</td><td>普通用户</td><td>2026-03-15</td><td>2026-03-20</td><td>🔴 已冻结</td>
+                    <td><a class="link-action">编辑</a> · <a class="link-action">解冻</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="pagination">
+            <span>共 1,286 条 · 每页 20 条 · 第 1/65 页</span>
+            <div class="page-btns">
+              <button type="button" disabled>上一页</button>
+              <button type="button" class="active">1</button>
+              <button type="button">2</button>
+              <button type="button">3</button>
+              <button type="button">…</button>
+              <button type="button">65</button>
+              <button type="button">下一页</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 数据管理 -->
+        <div class="page" id="page-data">
+          <h2 class="page-title">数据管理</h2>
+          <div class="tabs" id="dataTabs">
+            <div class="tab active" data-tab="text">文字数据</div>
+            <div class="tab" data-tab="voice">语音数据</div>
+            <div class="tab" data-tab="video">视频数据</div>
+            <div class="tab" data-tab="persona">性格数据</div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat"><span>文字数据</span><strong>12,458 条</strong></div>
+            <div class="mini-stat"><span>语音数据</span><strong>328 分钟</strong></div>
+            <div class="mini-stat"><span>视频数据</span><strong>156 段</strong></div>
+            <div class="mini-stat"><span>总存储</span><strong>156.3 GB</strong></div>
+          </div>
+
+          <div class="tab-panel active" id="panel-text">
+            <div class="card card-pad" style="padding:0">
+              <div class="table-wrap" style="border:none;border-radius:12px">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>内容摘要</th>
+                      <th>分类</th>
+                      <th>场景</th>
+                      <th>关联用户</th>
+                      <th>上传时间</th>
+                      <th>状态</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>D001</td><td>「今天天气不错，适合出去…」</td><td>日常</td><td>社交</td><td>张先生</td><td>2026-04-02</td><td>✅ 已标注</td>
+                      <td><a class="link-action">查看</a> · <a class="link-action">编辑</a></td>
+                    </tr>
+                    <tr>
+                      <td>D002</td><td>「关于项目进度，我认为…」</td><td>工作</td><td>正式</td><td>张先生</td><td>2026-04-01</td><td>✅ 已标注</td>
+                      <td><a class="link-action">查看</a> · <a class="link-action">编辑</a></td>
+                    </tr>
+                    <tr>
+                      <td>D003</td><td>「周末去爬山的感受确实…」</td><td>日常</td><td>社交</td><td>李女士</td><td>2026-03-31</td><td>🔶 待标注</td>
+                      <td><a class="link-action">查看</a> · <a class="link-action">标注</a></td>
+                    </tr>
+                    <tr>
+                      <td>D004</td><td>「这个观点我不太认同…」</td><td>观点</td><td>日常</td><td>王先生</td><td>2026-03-30</td><td>✅ 已清洗</td>
+                      <td><a class="link-action">查看</a> · <a class="link-action">编辑</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn btn-outline">📤 批量导入</button>
+              <button type="button" class="btn btn-outline">📥 导出数据</button>
+              <button type="button" class="btn btn-outline">🧹 数据清洗</button>
+              <button type="button" class="btn btn-outline">🔄 增量训练</button>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="panel-voice">
+            <div class="card card-pad placeholder-page" style="padding:40px">
+              <p>语音数据列表（原型占位）：可按说话人、时长、标注状态筛选。</p>
+            </div>
+          </div>
+          <div class="tab-panel" id="panel-video">
+            <div class="card card-pad placeholder-page" style="padding:40px">
+              <p>视频数据列表（原型占位）：片段预览、关联性格标签。</p>
+            </div>
+          </div>
+          <div class="tab-panel" id="panel-persona">
+            <div class="card card-pad placeholder-page" style="padding:40px">
+              <p>性格数据（原型占位）：大五人格维度、漂移评分曲线。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: API管理（原型扩展） -->
+        <div class="page" id="page-api">
+          <h2 class="page-title">API管理</h2>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary">创建密钥</button>
+            <select class="select-field"><option>环境：生产</option><option>测试</option></select>
+          </div>
+          <div class="card card-pad" style="padding:0">
+            <div class="table-wrap" style="border:none;border-radius:12px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>密钥名称</th>
+                    <th>Key 前缀</th>
+                    <th>创建时间</th>
+                    <th>本月调用</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>主业务网关</td><td>ak_live_****a3f2</td><td>2026-01-10</td><td>182,340</td><td>✅ 启用</td>
+                    <td><a class="link-action">轮换</a> · <a class="link-action">禁用</a></td>
+                  </tr>
+                  <tr>
+                    <td>内部测试</td><td>ak_test_****91bc</td><td>2026-03-01</td><td>4,120</td><td>✅ 启用</td>
+                    <td><a class="link-action">轮换</a> · <a class="link-action">禁用</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 系统监控 -->
+        <div class="page" id="page-monitor">
+          <h2 class="page-title">系统监控</h2>
+          <div class="metric-cards">
+            <div class="metric-card border-green">
+              <div class="metric-head">
+                <h4>CPU使用率</h4>
+                <span>✅ 正常</span>
+              </div>
+              <div class="metric-value">45%</div>
+              <div class="progress-wrap"><div class="progress-bar green" style="width:45%"></div></div>
+            </div>
+            <div class="metric-card border-yellow">
+              <div class="metric-head">
+                <h4>GPU使用率</h4>
+                <span>🟡 偏高</span>
+              </div>
+              <div class="metric-value">78%</div>
+              <div class="progress-wrap"><div class="progress-bar yellow" style="width:78%"></div></div>
+            </div>
+            <div class="metric-card border-yellow">
+              <div class="metric-head">
+                <h4>内存使用</h4>
+                <span>🟡 偏高</span>
+              </div>
+              <div class="metric-value">12.8/16 GB（80%）</div>
+              <div class="progress-wrap"><div class="progress-bar yellow" style="width:80%"></div></div>
+            </div>
+            <div class="metric-card border-blue">
+              <div class="metric-head">
+                <h4>磁盘使用</h4>
+                <span>✅ 正常</span>
+              </div>
+              <div class="metric-value">156/500 GB（31%）</div>
+              <div class="progress-wrap"><div class="progress-bar green" style="width:31%"></div></div>
+            </div>
+          </div>
+
+          <div class="service-row">
+            <div class="service-card">
+              <h4>文字模型服务</h4>
+              <p>✅ 运行中<br>响应时间 P95：1.2s<br>今日调用：8,234</p>
+            </div>
+            <div class="service-card">
+              <h4>语音模型服务</h4>
+              <p>✅ 运行中<br>响应时间 P95：3.1s<br>今日调用：2,156</p>
+            </div>
+            <div class="service-card">
+              <h4>视频模型服务</h4>
+              <p>🟡 负载较高<br>响应时间 P95：8.5min<br>今日调用：128</p>
+            </div>
+          </div>
+
+          <div class="card card-pad" style="margin-bottom:24px">
+            <h3 class="card-title">模型质量监控</h3>
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">性格匹配度趋势（近7日）</p>
+            <div class="quality-bars" id="qualityBars"></div>
+            <p style="font-size:13px;color:var(--text-primary)">
+              漂移检测状态：<strong style="color:var(--success)">✅ 正常</strong>
+              &nbsp;|&nbsp; 上次检测：2026-04-02 06:00
+              &nbsp;|&nbsp; 下次检测：2026-04-03 06:00
+            </p>
+          </div>
+
+          <div class="card card-pad" style="padding:0">
+            <div style="padding:20px 22px 0"><h3 class="card-title" style="margin:0">最近日志</h3></div>
+            <div class="table-wrap" style="border:none;border-radius:0 0 12px 12px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>级别</th>
+                    <th>服务</th>
+                    <th>内容</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2026-04-02 14:32:01</td>
+                    <td><span class="log-level info">INFO</span></td>
+                    <td>gateway</td>
+                    <td>健康检查通过，全部节点在线</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-02 14:28:55</td>
+                    <td><span class="log-level warn">WARN</span></td>
+                    <td>video-worker</td>
+                    <td>队列积压 &gt; 12，已触发弹性扩容</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-02 14:15:22</td>
+                    <td><span class="log-level error">ERROR</span></td>
+                    <td>persona-drift</td>
+                    <td>用户 U8841 漂移分数超过阈值，已记录审计</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-02 13:58:00</td>
+                    <td><span class="log-level info">INFO</span></td>
+                    <td>backup</td>
+                    <td>增量备份任务完成，耗时 3m12s</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-02 12:01:10</td>
+                    <td><span class="log-level warn">WARN</span></td>
+                    <td>api</td>
+                    <td>某租户 QPS 接近限流阈值 95%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 告警中心 -->
+        <div class="page" id="page-alerts">
+          <h2 class="page-title">告警中心</h2>
+          <div class="card card-pad">
+            <ul class="alert-list">
+              <li class="alert-item"><strong>🔴 严重</strong> — 用户张**性格漂移检测异常 <span class="meta">10分钟前 · 自动分派：值班组A</span></li>
+              <li class="alert-item"><strong>🟡 警告</strong> — GPU使用率超过90% <span class="meta">1小时前</span></li>
+              <li class="alert-item"><strong>🟡 警告</strong> — API响应时间P95超标 <span class="meta">3小时前</span></li>
+              <li class="alert-item"><strong>🟢 信息</strong> — 每日自动备份完成 <span class="meta">6小时前</span></li>
+              <li class="alert-item"><strong>🟡 警告</strong> — 对象存储桶容量达到80% <span class="meta">昨天</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- PAGE: 操作日志 -->
+        <div class="page" id="page-oplog">
+          <h2 class="page-title">操作日志</h2>
+          <div class="card card-pad" style="padding:0">
+            <div class="table-wrap" style="border:none;border-radius:12px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>操作人</th>
+                    <th>模块</th>
+                    <th>操作</th>
+                    <th>详情</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2026-04-02 14:20</td><td>管理员</td><td>用户管理</td><td>禁用账号</td><td>U005 赵先生</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-02 11:05</td><td>管理员</td><td>数据管理</td><td>导出数据</td><td>文字数据 · 筛选条件已保存</td>
+                  </tr>
+                  <tr>
+                    <td>2026-04-01 18:30</td><td>陈女士</td><td>API管理</td><td>轮换密钥</td><td>主业务网关</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 记忆管理 -->
+        <div class="page" id="page-memory">
+          <h2 class="page-title">记忆管理</h2>
+          <div class="stats-row">
+            <div class="stat-card indigo">
+              <div class="stat-label">总记忆条数</div>
+              <div class="stat-value">48,392</div>
+              <div class="stat-change up">↑ 2,100 本周</div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-label">长期记忆</div>
+              <div class="stat-value">12,847</div>
+              <div class="stat-change up">↑ 320 本周</div>
+            </div>
+            <div class="stat-card purple">
+              <div class="stat-label">人物关系</div>
+              <div class="stat-value">5,621</div>
+              <div class="stat-change up">↑ 89 本周</div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-label">矛盾待确认</div>
+              <div class="stat-value">23</div>
+              <div class="stat-change" style="color:var(--warning)">需人工审核</div>
+            </div>
+          </div>
+          <div class="row-2-equal">
+            <div class="card card-pad">
+              <h3 class="card-title">记忆一致性检测</h3>
+              <ul class="alert-list">
+                <li class="alert-item"><strong>🟡 矛盾</strong> — 用户U001: "在A公司工作" vs "在B公司工作" <div class="meta">检测时间: 2小时前 · 待用户确认</div></li>
+                <li class="alert-item"><strong>🟡 矛盾</strong> — 用户U042: 同一时段存在冲突事件记录 <div class="meta">检测时间: 5小时前 · 待用户确认</div></li>
+                <li class="alert-item"><strong>🟢 已解决</strong> — 用户U008: 工作变更已确认更新 <div class="meta">6小时前</div></li>
+              </ul>
+            </div>
+            <div class="card card-pad">
+              <h3 class="card-title">记忆写入统计（今日）</h3>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+                <div style="padding:12px;border-radius:8px;background:#f8fafc;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--accent)">1,284</div><div style="font-size:12px;color:var(--text-secondary)">自动提取</div></div>
+                <div style="padding:12px;border-radius:8px;background:#f8fafc;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--accent-2)">56</div><div style="font-size:12px;color:var(--text-secondary)">手动录入</div></div>
+                <div style="padding:12px;border-radius:8px;background:#f8fafc;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--success)">312</div><div style="font-size:12px;color:var(--text-secondary)">短期→长期晋升</div></div>
+                <div style="padding:12px;border-radius:8px;background:#f8fafc;text-align:center"><div style="font-size:20px;font-weight:700;color:#94a3b8">847</div><div style="font-size:12px;color:var(--text-secondary)">自然淡化</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 情感分析 -->
+        <div class="page" id="page-emotion">
+          <h2 class="page-title">情感分析</h2>
+          <div class="metric-cards">
+            <div class="metric-card border-green">
+              <div class="metric-head"><h4>今日情绪分布</h4><span>✅ 正常</span></div>
+              <div class="metric-value">积极 68%</div>
+              <div class="progress-wrap"><div class="progress-bar green" style="width:68%"></div></div>
+            </div>
+            <div class="metric-card border-yellow">
+              <div class="metric-head"><h4>中性情绪</h4><span>📊</span></div>
+              <div class="metric-value">24%</div>
+              <div class="progress-wrap"><div class="progress-bar yellow" style="width:24%"></div></div>
+            </div>
+            <div class="metric-card" style="border-top:4px solid var(--error)">
+              <div class="metric-head"><h4>负面情绪</h4><span>⚠️ 关注</span></div>
+              <div class="metric-value">8%</div>
+              <div class="progress-wrap"><div class="progress-bar red" style="width:8%"></div></div>
+            </div>
+            <div class="metric-card border-blue">
+              <div class="metric-head"><h4>危机干预触发</h4><span>本月</span></div>
+              <div class="metric-value">2 次</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:8px">均已妥善处理</div>
+            </div>
+          </div>
+          <div class="row-2-equal">
+            <div class="card card-pad">
+              <h3 class="card-title">危机干预记录</h3>
+              <ul class="alert-list">
+                <li class="alert-item"><strong>🔴 紧急</strong> — 用户U156表达极端负面情绪，已推送心理援助热线 <div class="meta">2026-03-28 · 已通知紧急联系人</div></li>
+                <li class="alert-item"><strong>🟡 警示</strong> — 用户U089连续5次对话表达工作压力 <div class="meta">2026-03-25 · 已建议专业咨询</div></li>
+              </ul>
+            </div>
+            <div class="card card-pad">
+              <h3 class="card-title">共情策略统计</h3>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:2">
+                <div style="display:flex;justify-content:space-between">
+                  <span>积极回应·分享喜悦</span><span style="font-weight:600">42%</span>
+                </div>
+                <div style="display:flex;justify-content:space-between">
+                  <span>倾听为主·给予支持</span><span style="font-weight:600">28%</span>
+                </div>
+                <div style="display:flex;justify-content:space-between">
+                  <span>理性分析·给出建议</span><span style="font-weight:600">18%</span>
+                </div>
+                <div style="display:flex;justify-content:space-between">
+                  <span>先认可感受·再引导</span><span style="font-weight:600">12%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 伦理框架 -->
+        <div class="page" id="page-ethics">
+          <h2 class="page-title">伦理框架管理</h2>
+          <div class="stats-row">
+            <div class="stat-card indigo">
+              <div class="stat-label">数字遗嘱已设置</div>
+              <div class="stat-value">324</div>
+              <div class="stat-change up">占活跃用户 25%</div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-label">纪念模式用户</div>
+              <div class="stat-value">8</div>
+              <div class="stat-change">运行正常</div>
+            </div>
+            <div class="stat-card purple">
+              <div class="stat-label">情感依赖预警</div>
+              <div class="stat-value">12</div>
+              <div class="stat-change" style="color:var(--warning)">需关注</div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-label">AI标识合规率</div>
+              <div class="stat-value">100%</div>
+              <div class="stat-change up">全部通过</div>
+            </div>
+          </div>
+          <div class="row-2-equal">
+            <div class="card card-pad">
+              <h3 class="card-title">情感依赖预警用户</h3>
+              <div class="table-wrap" style="border:none">
+                <table class="data-table">
+                  <thead><tr><th>用户</th><th>日均交互时长</th><th>社交替代指标</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td>U234</td><td>6.2小时</td><td>🔴 高风险</td><td>已提醒3次</td><td><a class="link-action">详情</a></td></tr>
+                    <tr><td>U567</td><td>4.8小时</td><td>🟡 中风险</td><td>已提醒1次</td><td><a class="link-action">详情</a></td></tr>
+                    <tr><td>U891</td><td>4.1小时</td><td>🟡 中风险</td><td>首次预警</td><td><a class="link-action">详情</a></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <h3 class="card-title">授权分级概览</h3>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:2.2">
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:4px 0"><span>🟢 完全访问（本人）</span><span style="font-weight:600">1,286</span></div>
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:4px 0"><span>🔵 亲密访问</span><span style="font-weight:600">456</span></div>
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:4px 0"><span>🟡 普通访问</span><span style="font-weight:600">1,892</span></div>
+                <div style="display:flex;justify-content:space-between;padding:4px 0"><span>⚪ 受限访问</span><span style="font-weight:600">3,241</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: 系统设置 -->
+        <div class="page" id="page-settings">
+          <h2 class="page-title">系统设置</h2>
+          <div class="card card-pad">
+            <div class="table-wrap" style="border:none">
+              <table class="data-table">
+                <thead>
+                  <tr><th>配置项</th><th>说明</th><th>当前值</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>会话超时</td><td>管理后台无操作自动退出</td><td>30 分钟</td></tr>
+                  <tr><td>双因素认证</td><td>强制管理员开启 2FA</td><td>已开启</td></tr>
+                  <tr><td>审计日志保留</td><td>操作与访问日志</td><td>180 天</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var apiData = [
+        { label: '周一', value: 3200 },
+        { label: '周二', value: 4100 },
+        { label: '周三', value: 3800 },
+        { label: '周四', value: 4500 },
+        { label: '周五', value: 5200 },
+        { label: '周六', value: 3900 },
+        { label: '周日', value: 3700 }
+      ];
+      var maxApi = Math.max.apply(null, apiData.map(function (d) { return d.value; }));
+      var chartEl = document.getElementById('apiBarChart');
+      if (chartEl) {
+        apiData.forEach(function (d) {
+          var pct = (d.value / maxApi) * 100;
+          var group = document.createElement('div');
+          group.className = 'bar-group';
+          group.innerHTML =
+            '<div class="bar-track">' +
+              '<div class="bar" style="height:' + pct + '%">' +
+                '<span class="bar-tooltip">' + d.value.toLocaleString() + ' 次</span>' +
+              '</div>' +
+            '</div>' +
+            '<span class="bar-label">' + d.label + '</span>';
+          chartEl.appendChild(group);
+        });
+      }
+
+      var quality = [92, 91, 93, 90, 92, 94, 93];
+      var qLabels = ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'D-1', '今日'];
+      var qEl = document.getElementById('qualityBars');
+      if (qEl) {
+        quality.forEach(function (v, i) {
+          var pct = v;
+          var g = document.createElement('div');
+          g.className = 'quality-bar-group';
+          g.innerHTML =
+            '<div class="quality-bar-track">' +
+              '<div class="quality-bar" style="height:' + pct + '%" title="' + v + '%">' +
+                '<span class="bar-tooltip">' + v + '%</span>' +
+              '</div>' +
+            '</div>' +
+            '<span class="quality-label">' + qLabels[i] + '</span>';
+          qEl.appendChild(g);
+        });
+      }
+
+      var pageMap = {
+        overview: 'page-overview',
+        users: 'page-users',
+        data: 'page-data',
+        api: 'page-api',
+        monitor: 'page-monitor',
+        memory: 'page-memory',
+        emotion: 'page-emotion',
+        ethics: 'page-ethics',
+        alerts: 'page-alerts',
+        oplog: 'page-oplog',
+        settings: 'page-settings'
+      };
+
+      var navItems = document.querySelectorAll('.nav-item');
+      var breadcrumb = document.getElementById('breadcrumb');
+
+      function showPage(pageKey) {
+        var id = pageMap[pageKey];
+        if (!id) return;
+        document.querySelectorAll('.page').forEach(function (p) {
+          p.classList.remove('active');
+        });
+        var target = document.getElementById(id);
+        if (target) {
+          target.classList.add('active');
+          void target.offsetWidth;
+        }
+        navItems.forEach(function (n) {
+          n.classList.toggle('active', n.getAttribute('data-page') === pageKey);
+        });
+      }
+
+      navItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          var page = item.getAttribute('data-page');
+          var bc = item.getAttribute('data-bc');
+          showPage(page);
+          if (breadcrumb && bc) {
+            breadcrumb.innerHTML = '后台管理 / <strong>' + bc + '</strong>';
+          }
+        });
+      });
+
+      var tabs = document.querySelectorAll('#dataTabs .tab');
+      var panels = {
+        text: document.getElementById('panel-text'),
+        voice: document.getElementById('panel-voice'),
+        video: document.getElementById('panel-video'),
+        persona: document.getElementById('panel-persona')
+      };
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.getAttribute('data-tab');
+          tabs.forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          Object.keys(panels).forEach(function (k) {
+            if (panels[k]) panels[k].classList.toggle('active', k === key);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
