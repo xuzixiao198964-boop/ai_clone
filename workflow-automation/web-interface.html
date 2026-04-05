@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIClone 工作流助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.system .message-content {
+            background: #fff3cd;
+            color: #856404;
+            max-width: 90%;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        #input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #input:focus {
+            border-color: #667eea;
+        }
+
+        #send {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #send:active {
+            transform: translateY(0);
+        }
+
+        #send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .quick-actions {
+            padding: 10px 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        .config-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            max-width: 300px;
+        }
+
+        .config-panel h3 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .config-panel input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .config-panel button {
+            width: 100%;
+            padding: 8px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AIClone 工作流助手</h1>
+            <p>描述你的需求，AI 自动完成整个开发流程</p>
+        </div>
+
+        <div class="chat-container" id="chat">
+            <div class="message system">
+                <div class="message-content">
+                    👋 你好！我是 AIClone 工作流助手。<br>
+                    你可以告诉我你想开发什么功能，我会自动调用 Claude API 生成文档并创建 GitHub Issue。
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="quickAction('添加用户头像上传功能')">用户头像上传</button>
+            <button class="quick-btn" onclick="quickAction('实现用户权限管理系统')">权限管理</button>
+            <button class="quick-btn" onclick="quickAction('添加数据导出功能')">数据导出</button>
+            <button class="quick-btn" onclick="quickAction('优化登录性能')">性能优化</button>
+        </div>
+
+        <div class="input-container">
+            <input
+                id="input"
+                type="text"
+                placeholder="描述你要开发的功能，例如：添加用户头像上传功能..."
+                onkeypress="handleKeyPress(event)"
+            />
+            <button id="send" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const config = {
+            n8nUrl: 'http://localhost:5678',
+            webhookPath: '/webhook/new-feature',
+            githubOwner: 'xuzixiao198964-boop',
+            githubRepo: 'ai_clone'
+        };
+
+        // 添加消息到聊天
+        function addMessage(content, type = 'assistant') {
+            const chat = document.getElementById('chat');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content;
+
+            messageDiv.appendChild(contentDiv);
+            chat.appendChild(messageDiv);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const input = document.getElementById('input');
+            const sendBtn = document.getElementById('send');
+            const description = input.value.trim();
+
+            if (!description) return;
+
+            // 显示用户消息
+            addMessage(description, 'user');
+            input.value = '';
+
+            // 禁用输入
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            // 显示处理中消息
+            addMessage('🔄 正在处理中，请稍候...', 'system');
+
+            try {
+                // 生成功能名称（简化版）
+                const featureName = description
+                    .toLowerCase()
+                    .replace(/[^\u4e00-\u9fa5a-z0-9]+/g, '-')
+                    .substring(0, 30);
+
+                // 调用 n8n webhook
+                const response = await fetch(`${config.n8nUrl}${config.webhookPath}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        feature_name: featureName,
+                        feature_description: description,
+                        github_owner: config.githubOwner,
+                        github_repo: config.githubRepo
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+
+                // 显示成功消息
+                addMessage(`
+                    ✅ <strong>工作流执行完成！</strong><br><br>
+                    📋 <strong>已创建 Issue:</strong><br>
+                    <a href="${result.issue_url}" target="_blank" class="link">${result.issue_url}</a><br><br>
+                    📄 <strong>已生成文档:</strong><br>
+                    • 方案论证: ${result.documents.proposal}<br>
+                    • 需求文档: ${result.documents.requirements}<br>
+                    • 架构设计: ${result.documents.architecture}<br><br>
+                    🎉 你可以在 GitHub 上查看详情，或继续描述下一个功能。
+                `, 'assistant');
+
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(`
+                    ❌ <strong>出错了！</strong><br><br>
+                    ${error.message}<br><br>
+                    请检查：<br>
+                    1. n8n 是否正在运行 (${config.n8nUrl})<br>
+                    2. 工作流是否已激活<br>
+                    3. Claude API 和 GitHub 凭证是否配置正确
+                `, 'assistant');
+            } finally {
+                // 恢复输入
+                sendBtn.disabled = false;
+                sendBtn.textContent = '发送';
+            }
+        }
+
+        // 快捷操作
+        function quickAction(description) {
+            document.getElementById('input').value = description;
+            sendMessage();
+        }
+
+        // 回车发送
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // 页面加载完成
+        window.onload = function() {
+            document.getElementById('input').focus();
+        };
+    </script>
+</body>
+</html>
